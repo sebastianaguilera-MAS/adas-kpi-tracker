@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="darkreader-lock">
+    <title>MAS | ADAS &amp; Diagnostic KPI Tracker</title>
+    <style>
+        html.dark {
+            color-scheme: dark;
+        }
+        html:not(.dark) {
+            color-scheme: light;
+        }
+    </style>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for VINs/Ticket Numbers -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome for crisp icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        mas: {
+                            dark: '#0c0707',
+                            panel: '#150b0b',
+                            border: '#2e1616',
+                            crimson: '#3d0c0c',
+                            orange: '#f03e14',
+                            orangeHover: '#ff5124',
+                            coral: '#f45b49'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-gradient-to-b dark:from-[#0c0707] dark:via-[#160707] dark:to-[#3f0b0b] dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white dark:bg-[#110808]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#331616] sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <!-- MAS Styled Emblem -->
+                <div class="px-2.5 py-1.5 rounded-xl bg-gradient-to-br from-[#ff5a1f] via-[#e0320b] to-[#8c1604] flex flex-col items-center justify-center text-white shadow-md shadow-[#f03e14]/25 border border-[#ff7340]/30">
+                    <span class="font-black italic tracking-tighter text-base leading-none drop-shadow">MAS</span>
+                    <span class="text-[7px] uppercase tracking-widest opacity-90 leading-none mt-0.5">auto solutions</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                            ADAS &amp; Diagnostic KPI Tracker
+                        </h1>
+                        <span class="hidden xl:inline-block text-[10px] font-bold uppercase tracking-[0.22em] text-[#f45b49] border-l border-slate-300 dark:border-[#3d1c1c] pl-2.5">
+                            Mobile Auto Solutions
+                        </span>
+                    </div>
+                    <p id="syncStatusIndicator" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#f03e14] inline-block"></span>
+                        <span>Daily Log (<span id="activeSessionDateLabel"></span>) &bull; Resets at Midnight</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="flex items-center gap-2">
+                <!-- Quick Paste Session Report -->
+                <button onclick="openPasteModal()" title="Auto-fill form from Technician Recommendations text" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#f03e14] to-[#d92d07] hover:from-[#ff5124] hover:to-[#e0320b] text-white shadow-sm shadow-[#f03e14]/30 transition cursor-pointer">
+                    <i class="fa-solid fa-paste"></i>
+                    <span class="hidden sm:inline">Paste Report</span>
+                </button>
+
+                <!-- GitHub Pages Deploy Guide -->
+                <button onclick="openDeployModal()" title="How to Host on GitHub Pages" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white dark:bg-[#1d0e0e] dark:hover:bg-[#2b1414] border border-slate-700 dark:border-[#3d1c1c] shadow-sm transition cursor-pointer">
+                    <i class="fa-brands fa-github"></i>
+                    <span class="hidden lg:inline">GitHub Setup</span>
+                </button>
+
+                <!-- Export CSV -->
+                <button onclick="exportCSV()" title="Download CSV Spreadsheet" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+                    <i class="fa-solid fa-file-csv"></i>
+                    <span class="hidden md:inline">Export CSV</span>
+                </button>
+
+                <!-- Copy All for Google Sheets / Excel -->
+                <button onclick="copyForSpreadsheet()" title="Copy all recorded sessions as tab-separated rows to paste directly into Google Sheets or Excel" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition cursor-pointer">
+                    <i class="fa-solid fa-table"></i>
+                    <span class="hidden md:inline">Copy for Sheets</span>
+                </button>
+
+                <!-- Import CSV -->
+                <label title="Import CSV Spreadsheet" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-[#1d0e0e] dark:hover:bg-[#2b1414] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-[#3d1c1c] transition cursor-pointer">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span class="hidden md:inline">Import CSV</span>
+                    <input type="file" id="csvImportInput" accept=".csv" class="hidden" onchange="importCSV(event)">
+                </label>
+
+                <!-- JSON Backup / Restore Dropdown -->
+                <div class="relative" id="backupDropdownContainer">
+                    <button onclick="toggleBackupMenu()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-[#1d0e0e] dark:hover:bg-[#2b1414] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-[#3d1c1c] transition cursor-pointer">
+                        <i class="fa-solid fa-database"></i>
+                        <span class="hidden sm:inline">Backup</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-75"></i>
+                    </button>
+                    <div id="backupMenu" class="hidden absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-[#180b0b] shadow-xl border border-slate-200 dark:border-[#3d1c1c] py-1.5 z-50">
+                        <button onclick="exportJSON()" class="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2a1212] flex items-center gap-2">
+                            <i class="fa-solid fa-download text-[#f03e14] w-4"></i> Download JSON Backup
+                        </button>
+                        <label class="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2a1212] flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-upload text-amber-500 w-4"></i> Restore JSON Backup
+                            <input type="file" id="jsonImportInput" accept=".json" class="hidden" onchange="importJSON(event)">
+                        </label>
+                        <div class="my-1 border-t border-slate-200 dark:border-[#331616]"></div>
+                        <button onclick="promptClearAllData()" class="w-full text-left px-4 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2">
+                            <i class="fa-solid fa-trash-can w-4"></i> Reset / Clear All Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" title="Toggle Light/Dark Theme" class="p-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#1d0e0e] dark:hover:bg-[#2b1414] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-[#3d1c1c] transition cursor-pointer">
+                    <i id="themeIcon" class="fa-solid fa-sun"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notification Toast Banner -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal (Replaces window.confirm) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+            </div>
+            <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-6">Are you sure you want to proceed?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    Cancel
+                </button>
+                <button id="confirmActionBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GitHub Pages Deployment Guide Modal -->
+    <div id="deployModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-brands fa-github text-xl text-slate-900 dark:text-white"></i>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Host on GitHub Pages</h3>
+                </div>
+                <button onclick="closeDeployModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <ol class="list-decimal list-inside space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
+                <li>Create a new repository on <strong class="text-slate-900 dark:text-white">GitHub.com</strong> (e.g., <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">adas-kpi-tracker</code>).</li>
+                <li>Upload this single file named <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">index.html</code> to the root of your repository.</li>
+                <li>Open your repository's <strong class="text-slate-900 dark:text-white">Settings &rarr; Pages</strong>.</li>
+                <li>Under <em>Build and deployment</em>, set Source to <strong class="text-slate-900 dark:text-white">Deploy from a branch</strong>, select <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">main</code> / <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">/(root)</code>, and click <strong class="text-slate-900 dark:text-white">Save</strong>.</li>
+                <li>Your live KPI Tracker URL will appear at the top of the Pages settings screen within 60 seconds!</li>
+            </ol>
+            <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-700 dark:text-blue-300 space-y-1">
+                <div><i class="fa-solid fa-shield-halved mr-1"></i> <strong>Reload &amp; Multi-Tab Safe (Daily Cycle):</strong> All saved tickets and any in-progress form drafts survive page reloads, crashes, and duplicated Chrome tabs throughout the day, then automatically reset clean after local midnight.</div>
+                <div class="opacity-85"><em>Tip:</em> Use <strong>Copy for Sheets</strong> or <strong>Export CSV</strong> at the end of your shift before midnight!</div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button onclick="closeDeployModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                    Got It
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Paste Technician Recommendations Modal -->
+    <div id="pasteReportModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <i class="fa-solid fa-paste"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Auto-Fill from Session Report</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Paste your Technician Recommendations text below</p>
+                    </div>
+                </div>
+                <button onclick="closePasteModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div>
+                <textarea id="rawReportInput" rows="8" placeholder="Paste report here (e.g. Session: 11436693, Service: Remote POST, Vehicle: 2020 Kia Telluride (5XYP3DHCXLG094818)...)" class="w-full font-mono text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-3.5 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="pasteFromClipboardAndParse()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition cursor-pointer">
+                    <i class="fa-solid fa-clipboard-check text-indigo-500"></i> Paste from Clipboard &amp; Fill
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closePasteModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="parseAndFillReport()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Parse &amp; Auto-Fill
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- KPI Summary Dashboard Cards -->
+        <section aria-label="KPI Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Total Earned KPI Pts -->
+            <div class="bg-white dark:bg-[#160a0a]/90 rounded-2xl p-5 border border-slate-200 dark:border-[#361717] shadow-sm relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-[#f45b49]">Earned KPI Pts</span>
+                    <span class="w-8 h-8 rounded-lg bg-[#f03e14]/15 text-[#f03e14] flex items-center justify-center">
+                        <i class="fa-solid fa-award"></i>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline gap-2">
+                    <span id="statCompletedPts" class="text-3xl font-bold text-slate-900 dark:text-white">0.00</span>
+                    <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400">Completed + InProccess</span>
+                </div>
+                <p id="statTotalRawPts" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Total logged (incl. Non Billable): 0.00 pts
+                </p>
+            </div>
+
+            <!-- Completed Tickets -->
+            <div class="bg-white dark:bg-[#160a0a]/90 rounded-2xl p-5 border border-slate-200 dark:border-[#361717] shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-[#f45b49]">Completed</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline gap-2">
+                    <span id="statCompletedCount" class="text-3xl font-bold text-emerald-600 dark:text-emerald-400">0</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">tickets</span>
+                </div>
+                <p id="statCompletionRate" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    0% billable scan rate (incl. InProccess)
+                </p>
+            </div>
+
+            <!-- InProccess Tickets -->
+            <div class="bg-white dark:bg-[#160a0a]/90 rounded-2xl p-5 border border-slate-200 dark:border-[#361717] shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-[#f45b49]">InProccess</span>
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-spinner"></i>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline gap-2">
+                    <span id="statInProcessCount" class="text-3xl font-bold text-amber-600 dark:text-amber-400">0</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">shipped / awaiting repair</span>
+                </div>
+                <p id="statInProcessPts" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    0.00 pts (included in Earned KPI)
+                </p>
+            </div>
+
+            <!-- Non Billable Tickets -->
+            <div class="bg-white dark:bg-[#160a0a]/90 rounded-2xl p-5 border border-slate-200 dark:border-[#361717] shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-[#f45b49]">Non Billable</span>
+                    <span class="w-8 h-8 rounded-lg bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center">
+                        <i class="fa-solid fa-ban"></i>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline gap-2">
+                    <span id="statNonBillableCount" class="text-3xl font-bold text-slate-700 dark:text-slate-300">0</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">tickets</span>
+                </div>
+                <p id="statNonBillablePts" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    0.50 pts flat per ticket (0.00 pts)
+                </p>
+            </div>
+
+            <!-- Ticket Type Split -->
+            <div class="bg-white dark:bg-[#160a0a]/90 rounded-2xl p-5 border border-slate-200 dark:border-[#361717] shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-[#f45b49]">Ticket Type Split</span>
+                    <span class="w-8 h-8 rounded-lg bg-[#f03e14]/15 text-[#f03e14] flex items-center justify-center">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </span>
+                </div>
+                <div class="mt-3 space-y-1.5">
+                    <div class="flex justify-between text-xs font-medium">
+                        <span class="text-[#ff6a45]">Post/Pre scan: <strong id="statScanCount">0</strong></span>
+                        <span class="text-amber-400">Ivs ticket: <strong id="statIvsCount">0</strong></span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 dark:bg-[#281212] rounded-full overflow-hidden flex">
+                        <div id="barScanPct" class="bg-[#f03e14] h-full transition-all duration-300" style="width: 50%"></div>
+                        <div id="barIvsPct" class="bg-amber-500 h-full transition-all duration-300" style="width: 50%"></div>
+                    </div>
+                    <p id="statTotalTickets" class="text-[11px] text-slate-500 dark:text-slate-400">
+                        Total Records: 0
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Y = mx + B Formula Config & Collapsible Make Weight Reference Table -->
+        <section class="bg-white dark:bg-[#160a0a]/90 rounded-2xl border border-slate-200 dark:border-[#361717] shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/70 dark:bg-[#1d0d0d]">
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#f03e14]/15 border border-[#f03e14]/30 text-[#d92d07] dark:text-[#ff6a45] font-mono text-xs sm:text-sm font-semibold">
+                        <i class="fa-solid fa-square-root-variable"></i>
+                        <span>Y = &Sigma;(m<sub>i</sub> &times; x<sub>i</sub>) + B</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="slopeMInput" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            Global Scale (<span class="font-mono text-[#f03e14] dark:text-[#ff6a45]">k</span>):
+                        </label>
+                        <input type="number" id="slopeMInput" step="0.1" min="0" value="1.0" oninput="handleSlopeMChange(this.value)" class="w-20 font-mono text-center font-semibold rounded-lg bg-white dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-2 py-1 text-xs sm:text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                    </div>
+                    <span class="text-xs text-slate-500 dark:text-slate-400 hidden xl:inline">
+                        (<span class="font-mono">m<sub>i</sub></span> = Service Base Pts, <span class="font-mono">x<sub>i</sub></span> = Qty, <span class="font-mono">B</span> = Vehicle Make Scan Weight)
+                    </span>
+                </div>
+
+                <button type="button" onclick="toggleWeightTable()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#d92d07] dark:text-[#ff6a45] hover:underline self-start md:self-auto cursor-pointer">
+                    <i class="fa-solid fa-table-list"></i>
+                    <span id="weightTableToggleText">Show Make (B) &amp; Service (m) Tables</span>
+                    <i id="weightTableToggleIcon" class="fa-solid fa-chevron-down text-[10px]"></i>
+                </button>
+            </div>
+
+            <!-- Collapsible Make Weight (B) & Service Operation (m) Reference Grid -->
+            <div id="makeWeightReferenceDrawer" class="hidden border-t border-slate-200 dark:border-[#361717] p-4 bg-slate-50/40 dark:bg-[#0d0606]/70 space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Left: Vehicle Make Weights (B) -->
+                    <div class="lg:col-span-7">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-[#f45b49]">
+                                Vehicle Make Scan Weights (<span class="font-mono text-[#f03e14]">B</span>)
+                            </span>
+                            <span class="text-[11px] text-slate-400">Click to select Make</span>
+                        </div>
+                        <div id="makeWeightReferenceGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                            <!-- Populated dynamically from MAKE_WEIGHTS -->
+                        </div>
+                    </div>
+
+                    <!-- Right: Service Operation Base Points (m) -->
+                    <div class="lg:col-span-5 lg:border-l lg:border-slate-200 lg:dark:border-[#361717] lg:pl-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-[#f45b49]">
+                                Service Operation Base Points (<span class="font-mono text-emerald-500">m</span>)
+                            </span>
+                            <span class="text-[11px] text-slate-400">Click to add to next slot</span>
+                        </div>
+                        <div id="serviceWeightReferenceGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <!-- Populated dynamically from SERVICE_WEIGHTS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ticket Entry / Edit Form Card -->
+        <section class="bg-white dark:bg-[#160a0a]/90 rounded-2xl border border-slate-200 dark:border-[#361717] shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50/70 dark:bg-[#1d0d0d] border-b border-slate-200 dark:border-[#361717] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span id="formHeaderBadge" class="w-2.5 h-2.5 rounded-full bg-[#f03e14]"></span>
+                    <h2 id="formTitle" class="text-sm sm:text-base font-bold uppercase tracking-[0.12em] text-slate-900 dark:text-[#f45b49]">
+                        Log New KPI Ticket
+                    </h2>
+                    <span id="draftSavedBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                        Draft Auto-Saved
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openPasteModal()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#d92d07] dark:text-[#ff6a45] bg-[#f03e14]/15 hover:bg-[#f03e14]/25 border border-[#f03e14]/30 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-paste"></i>
+                        <span>Paste Session Report</span>
+                    </button>
+                    <button type="button" onclick="toggleFormCollapse()" id="collapseFormBtn" class="text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-200/50 dark:hover:bg-[#2b1414] transition">
+                        <span id="collapseFormText">Collapse Form</span>
+                        <i id="collapseFormIcon" class="fa-solid fa-chevron-up"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="ticketForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-5">
+                <input type="hidden" id="editRecordId" value="">
+
+                <!-- Row 1: Core Ticket & Vehicle Metadata -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Ticket Type -->
+                    <div>
+                        <label for="ticketType" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                            Ticket Type <span class="text-[#f03e14]">*</span>
+                        </label>
+                        <select id="ticketType" required onchange="handleTicketTypeChange()" class="w-full rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] focus:border-[#f03e14] outline-none transition">
+                            <option value="Post/Pre scan">Post/Pre scan</option>
+                            <option value="Ivs ticket">Ivs ticket</option>
+                        </select>
+                    </div>
+
+                    <!-- Ticket# -->
+                    <div>
+                        <label for="ticketNumber" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                            Ticket# (Session) <span class="text-[#f03e14]">*</span>
+                        </label>
+                        <input type="text" id="ticketNumber" required placeholder="e.g. 11436693" oninput="handleUppercaseTextInput(this)" class="w-full font-mono uppercase rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] focus:border-[#f03e14] outline-none transition">
+                    </div>
+
+                    <!-- Vehicle Make (With Make Weight B) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="vehicleMake" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                Vehicle Make <span class="text-[#f03e14]">*</span>
+                            </label>
+                            <span id="selectedMakeWeightBadge" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-[#f03e14]/15 text-[#d92d07] dark:text-[#ff6a45]">
+                                B = 1.3
+                            </span>
+                        </div>
+                        <select id="vehicleMake" required onchange="handleMakeChange()" class="w-full rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] focus:border-[#f03e14] outline-none transition">
+                            <option value="BMW/Mini">BMW/Mini (1.9)</option>
+                            <option value="FCA">FCA (1.0)</option>
+                            <option value="Ford/Lincoln">Ford/Lincoln (1.2)</option>
+                            <option value="GM">GM (1.1)</option>
+                            <option value="Honda/Acura">Honda/Acura (1.3)</option>
+                            <option value="Hyundai/KIA/Genesis">Hyundai/KIA/Genesis (1.0)</option>
+                            <option value="JLR">JLR (1.5)</option>
+                            <option value="Mazda">Mazda (1.1)</option>
+                            <option value="Mitsubishi">Mitsubishi (1.2)</option>
+                            <option value="Nissan/Infiniti">Nissan/Infiniti (1.1)</option>
+                            <option value="Subaru">Subaru (1.2)</option>
+                            <option value="Toyota/Scion/Lexus" selected>Toyota/Scion/Lexus (1.3)</option>
+                            <option value="VW/Audi">VW/Audi (1.2)</option>
+                            <option value="Volvo">Volvo (1.4)</option>
+                            <option value="Other/Custom">Other / Custom (1.0)</option>
+                        </select>
+                        <input type="text" id="customMakeInput" placeholder="Enter custom make..." oninput="handleUppercaseTextInput(this)" class="hidden mt-2 w-full uppercase rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                    </div>
+
+                    <!-- VIN -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="vin" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                VIN <span class="text-[#f03e14]">*</span>
+                            </label>
+                            <span id="vinCounter" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-200 dark:bg-[#261111] text-slate-600 dark:text-slate-400">
+                                0 / 17
+                            </span>
+                        </div>
+                        <input type="text" id="vin" required maxlength="17" placeholder="17-Character VIN" oninput="handleVinInput(this)" class="w-full font-mono uppercase rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] focus:border-[#f03e14] outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Row 2: Services 1-3 (plus optional Service 4 & 5) & Quantities -->
+                <div class="space-y-3 pt-1">
+                    <div id="servicesGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <!-- Service 1 & Qty 1 -->
+                        <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#0f0707] border border-slate-200 dark:border-[#2e1515]">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="service1" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                    Service 1 &amp; Qty 1
+                                </label>
+                                <span id="srv1SubBadge" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">0.00 pts</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <select id="service1" onchange="handleServiceSelectChange(this, 'qty1')" class="flex-1 min-w-0 rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                                    <option value="">-- None --</option>
+                                    <option value="ADAS 1">ADAS 1 (1.0)</option>
+                                    <option value="ADAS 2">ADAS 2 (1.0)</option>
+                                    <option value="ADAS 3">ADAS 3 (1.0)</option>
+                                    <option value="SWS">SWS (0.5)</option>
+                                    <option value="SAS">SAS (0.5)</option>
+                                    <option value="All Sensor Learn">All Sensor Learn (0.5)</option>
+                                    <option value="Diagnostic Assistance Fee">Diagnostic Assistance Fee (0.5)</option>
+                                </select>
+                                <input type="number" id="qty1" min="0" step="1" value="0" oninput="recalculateKpiPoints(); saveFormDraft();" aria-label="Quantity 1" class="w-20 text-center font-mono rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-2 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Service 2 & Qty 2 -->
+                        <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#0f0707] border border-slate-200 dark:border-[#2e1515]">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="service2" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                    Service 2 &amp; Qty 2
+                                </label>
+                                <span id="srv2SubBadge" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">0.00 pts</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <select id="service2" onchange="handleServiceSelectChange(this, 'qty2')" class="flex-1 min-w-0 rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                                    <option value="">-- None --</option>
+                                    <option value="ADAS 1">ADAS 1 (1.0)</option>
+                                    <option value="ADAS 2">ADAS 2 (1.0)</option>
+                                    <option value="ADAS 3">ADAS 3 (1.0)</option>
+                                    <option value="SWS">SWS (0.5)</option>
+                                    <option value="SAS">SAS (0.5)</option>
+                                    <option value="All Sensor Learn">All Sensor Learn (0.5)</option>
+                                    <option value="Diagnostic Assistance Fee">Diagnostic Assistance Fee (0.5)</option>
+                                </select>
+                                <input type="number" id="qty2" min="0" step="1" value="0" oninput="recalculateKpiPoints(); saveFormDraft();" aria-label="Quantity 2" class="w-20 text-center font-mono rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-2 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Service 3 & Qty 3 -->
+                        <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#0f0707] border border-slate-200 dark:border-[#2e1515]">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="service3" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                    Service 3 &amp; Qty 3
+                                </label>
+                                <span id="srv3SubBadge" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">0.00 pts</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <select id="service3" onchange="handleServiceSelectChange(this, 'qty3')" class="flex-1 min-w-0 rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                                    <option value="">-- None --</option>
+                                    <option value="ADAS 1">ADAS 1 (1.0)</option>
+                                    <option value="ADAS 2">ADAS 2 (1.0)</option>
+                                    <option value="ADAS 3">ADAS 3 (1.0)</option>
+                                    <option value="SWS">SWS (0.5)</option>
+                                    <option value="SAS">SAS (0.5)</option>
+                                    <option value="All Sensor Learn">All Sensor Learn (0.5)</option>
+                                    <option value="Diagnostic Assistance Fee">Diagnostic Assistance Fee (0.5)</option>
+                                </select>
+                                <input type="number" id="qty3" min="0" step="1" value="0" oninput="recalculateKpiPoints(); saveFormDraft();" aria-label="Quantity 3" class="w-20 text-center font-mono rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-2 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Service 4 & Qty 4 (Hidden until Add Service clicked) -->
+                        <div id="serviceSlot4" class="hidden p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#0f0707] border border-slate-200 dark:border-[#2e1515]">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="service4" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                    Service 4 &amp; Qty 4
+                                </label>
+                                <span id="srv4SubBadge" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">0.00 pts</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <select id="service4" onchange="handleServiceSelectChange(this, 'qty4')" class="flex-1 min-w-0 rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                                    <option value="">-- None --</option>
+                                    <option value="ADAS 1">ADAS 1 (1.0)</option>
+                                    <option value="ADAS 2">ADAS 2 (1.0)</option>
+                                    <option value="ADAS 3">ADAS 3 (1.0)</option>
+                                    <option value="SWS">SWS (0.5)</option>
+                                    <option value="SAS">SAS (0.5)</option>
+                                    <option value="All Sensor Learn">All Sensor Learn (0.5)</option>
+                                    <option value="Diagnostic Assistance Fee">Diagnostic Assistance Fee (0.5)</option>
+                                </select>
+                                <input type="number" id="qty4" min="0" step="1" value="0" oninput="recalculateKpiPoints(); saveFormDraft();" aria-label="Quantity 4" class="w-20 text-center font-mono rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-2 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Service 5 & Qty 5 (Hidden until Add Service clicked twice) -->
+                        <div id="serviceSlot5" class="hidden p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#0f0707] border border-slate-200 dark:border-[#2e1515]">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="service5" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                    Service 5 &amp; Qty 5
+                                </label>
+                                <span id="srv5SubBadge" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">0.00 pts</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <select id="service5" onchange="handleServiceSelectChange(this, 'qty5')" class="flex-1 min-w-0 rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                                    <option value="">-- None --</option>
+                                    <option value="ADAS 1">ADAS 1 (1.0)</option>
+                                    <option value="ADAS 2">ADAS 2 (1.0)</option>
+                                    <option value="ADAS 3">ADAS 3 (1.0)</option>
+                                    <option value="SWS">SWS (0.5)</option>
+                                    <option value="SAS">SAS (0.5)</option>
+                                    <option value="All Sensor Learn">All Sensor Learn (0.5)</option>
+                                    <option value="Diagnostic Assistance Fee">Diagnostic Assistance Fee (0.5)</option>
+                                </select>
+                                <input type="number" id="qty5" min="0" step="1" value="0" oninput="recalculateKpiPoints(); saveFormDraft();" aria-label="Quantity 5" class="w-20 text-center font-mono rounded-xl bg-white dark:bg-[#190c0c] border border-slate-300 dark:border-[#3d1c1c] px-2 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add Service Button Row -->
+                    <div class="flex items-center justify-between">
+                        <button type="button" id="addServiceSlotBtn" onclick="addNextServiceSlot()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-[#1d0d0d] dark:hover:bg-[#2b1414] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-[#3d1c1c] transition cursor-pointer">
+                            <i class="fa-solid fa-plus text-[#f03e14]"></i>
+                            <span id="addServiceSlotBtnText">Add Service (Service 4)</span>
+                        </button>
+                        <span id="visibleServicesCountLabel" class="text-[11px] text-slate-400">Showing 3 of 5 service slots</span>
+                    </div>
+                </div>
+
+                <!-- Row 3: Status, Earned KPI Pts (Y = mx + B), & Submit Actions -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end pt-2 border-t border-slate-200 dark:border-[#361717]">
+                    <!-- Status -->
+                    <div class="md:col-span-3">
+                        <label for="status" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                            Status <span class="text-[#f03e14]">*</span>
+                        </label>
+                        <select id="status" required onchange="handleStatusChange()" class="w-full rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none transition">
+                            <option value="Completed">Completed</option>
+                            <option value="InProccess">InProccess</option>
+                            <option value="Non Billable">Non Billable</option>
+                        </select>
+                    </div>
+
+                    <!-- Earned KPI Pts -->
+                    <div class="md:col-span-5">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="earnedKpiPts" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                Earned KPI Pts (Y) <span class="text-[#f03e14]">*</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer">
+                                <input type="checkbox" id="autoCalcToggle" checked onchange="handleAutoCalcToggle()" class="rounded text-[#f03e14] focus:ring-[#f03e14]">
+                                <span>Auto (<span class="font-mono">Y=mx+B</span>)</span>
+                            </label>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="earnedKpiPts" required step="0.01" min="0" value="1.30" oninput="handleManualPtsInput()" class="w-full font-mono font-bold rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3.5 py-2.5 pr-12 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none transition">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">PTS</span>
+                        </div>
+                        <p id="formulaBreakdownPill" class="mt-1.5 text-[11px] font-mono text-[#d92d07] dark:text-[#ff6a45] bg-[#f03e14]/15 border border-[#f03e14]/25 rounded-lg px-2.5 py-1 truncate">
+                            Y = 0.00 [mx] + 1.30 [B] = 1.30 pts
+                        </p>
+                    </div>
+
+                    <!-- Form Buttons -->
+                    <div class="md:col-span-4 flex flex-wrap items-center justify-end gap-2.5">
+                        <button type="button" id="cancelEditBtn" onclick="resetForm()" class="hidden px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-200 hover:bg-slate-300 dark:bg-[#281212] dark:hover:bg-[#381919] text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                            Cancel Edit
+                        </button>
+                        <button type="button" onclick="resetForm()" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-[#1d0d0d] dark:hover:bg-[#2b1414] text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-[#3d1c1c] transition cursor-pointer">
+                            Clear
+                        </button>
+                        <button type="submit" id="submitBtn" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-[#f03e14] to-[#c92604] hover:from-[#ff5124] hover:to-[#e0320b] text-white shadow-md shadow-[#f03e14]/25 transition cursor-pointer">
+                            <i class="fa-solid fa-plus"></i>
+                            <span id="submitBtnText">Add Ticket Entry</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- Ticket Log Table & Filter Bar -->
+        <section class="bg-white dark:bg-[#160a0a]/90 rounded-2xl border border-slate-200 dark:border-[#361717] shadow-sm overflow-hidden">
+            <!-- Previous Day Archive Banner (Shown right after a midnight reset if yesterday had tickets) -->
+            <div id="yesterdayArchiveBanner" class="hidden px-5 py-2.5 bg-amber-500/10 border-b border-amber-500/20 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span id="yesterdayArchiveText">New day started after midnight! Yesterday's log was cleared.</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="downloadYesterdayArchiveCSV()" class="font-semibold underline hover:text-amber-950 dark:hover:text-white cursor-pointer">
+                        Download Yesterday's CSV
+                    </button>
+                    <button onclick="dismissYesterdayBanner()" class="text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer" title="Dismiss">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sample Data Notice Banner -->
+            <div id="sampleDataBanner" class="hidden px-5 py-2.5 bg-[#f03e14]/15 border-b border-[#f03e14]/25 flex flex-wrap items-center justify-between gap-2 text-xs text-[#c92604] dark:text-[#ff7b59]">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Showing sample tickets to demonstrate <span class="font-mono font-semibold">Y = mx + B</span> tracking. Add your own tickets or clear the samples anytime.</span>
+                </div>
+                <button onclick="removeSampleData()" class="font-semibold underline hover:text-slate-900 dark:hover:text-white cursor-pointer">
+                    Clear Sample Data
+                </button>
+            </div>
+
+            <!-- Filter & Search Controls -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-[#361717] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <!-- Search Input -->
+                <div class="relative flex-1 max-w-md">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="searchInput" oninput="renderTable()" placeholder="Search Ticket#, VIN, Make, or Service..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#f03e14] outline-none">
+                </div>
+
+                <!-- Dropdown Filters -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="filterStatus" onchange="renderTable()" aria-label="Filter by Status" class="rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#f03e14] outline-none">
+                        <option value="ALL">All Statuses</option>
+                        <option value="Completed">Completed</option>
+                        <option value="InProccess">InProccess</option>
+                        <option value="Non Billable">Non Billable</option>
+                    </select>
+
+                    <select id="filterType" onchange="renderTable()" aria-label="Filter by Ticket Type" class="rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#f03e14] outline-none">
+                        <option value="ALL">All Ticket Types</option>
+                        <option value="Post/Pre scan">Post/Pre scan</option>
+                        <option value="Ivs ticket">Ivs ticket</option>
+                    </select>
+
+                    <select id="filterMake" onchange="renderTable()" aria-label="Filter by Vehicle Make" class="rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#f03e14] outline-none">
+                        <option value="ALL">All Vehicle Makes</option>
+                    </select>
+
+                    <select id="filterDateRange" onchange="handleDateRangeChange()" aria-label="Filter by Date Range" class="rounded-xl bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#f03e14] outline-none">
+                        <option value="ALL">All Dates</option>
+                        <option value="TODAY">Today</option>
+                        <option value="WEEK">Last 7 Days</option>
+                        <option value="MONTH">This Month</option>
+                        <option value="CUSTOM">Custom Range...</option>
+                    </select>
+
+                    <div id="customDateContainer" class="hidden flex items-center gap-1.5">
+                        <input type="date" id="filterStartDate" onchange="renderTable()" class="rounded-lg bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-2 py-1.5 text-xs text-slate-700 dark:text-slate-200">
+                        <span class="text-xs text-slate-400">to</span>
+                        <input type="date" id="filterEndDate" onchange="renderTable()" class="rounded-lg bg-slate-50 dark:bg-[#0d0606] border border-slate-300 dark:border-[#3d1c1c] px-2 py-1.5 text-xs text-slate-700 dark:text-slate-200">
+                    </div>
+
+                    <button onclick="clearFilters()" title="Reset Filters" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-[#241010] dark:hover:bg-[#331616] text-slate-600 dark:text-slate-300 transition cursor-pointer">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responsive Data Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 dark:bg-[#0e0606] border-b border-slate-200 dark:border-[#361717] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#f45b49]">
+                            <th class="py-3.5 px-4 whitespace-nowrap">Ticket Type</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Ticket#</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Vehicle Make</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">VIN</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Service 1 (Qty)</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Service 2 (Qty)</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Service 3 (Qty)</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Service 4 (Qty)</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Service 5 (Qty)</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Status</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap text-right">Earned KPI Pts</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ticketsTableBody" class="divide-y divide-slate-200 dark:divide-[#2e1515] text-sm">
+                        <!-- Dynamic rows injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table Footer Summary -->
+            <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-[#0e0606] border-t border-slate-200 dark:border-[#361717] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span>Showing <strong id="filteredRowCount" class="text-slate-900 dark:text-white">0</strong> of <strong id="totalRowCount" class="text-slate-900 dark:text-white">0</strong> logged tickets</span>
+                    <button type="button" onclick="copyForSpreadsheet()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition cursor-pointer">
+                        <i class="fa-solid fa-copy"></i> Copy All for Google Sheets / Excel
+                    </button>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span>Filtered Earned KPI Pts (Completed + InProccess): <strong id="filteredCompletedPts" class="text-emerald-600 dark:text-emerald-400 font-mono text-sm">0.00</strong></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mobile Auto Solutions T.R.U.E. Company Motto Card -->
+        <section aria-label="Company Core Values Motto" class="max-w-3xl mx-auto">
+            <div class="bg-[#090505] rounded-2xl border border-[#4a1818] shadow-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
+                <!-- Subtle crimson glow -->
+                <div class="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full bg-[#f03e14]/15 blur-2xl"></div>
+
+                <!-- Left: T.R.U.E. Emblem & Front-End Sports Car SVG -->
+                <div class="flex flex-col items-center shrink-0">
+                    <div class="relative flex flex-col items-center">
+                        <!-- Top White Arc Line & Orange Corner Accent -->
+                        <div class="flex items-center gap-1 mb-0.5">
+                            <span class="h-[2px] w-20 bg-gradient-to-r from-transparent via-white to-white rounded-full"></span>
+                            <span class="w-2 h-2 border-t-2 border-r-2 border-[#f03e14]"></span>
+                        </div>
+                        <span class="text-2xl sm:text-3xl font-black italic tracking-wider text-white leading-none drop-shadow">
+                            T.R.U.E.
+                        </span>
+                        <!-- Custom Orange-Red Sports Car Front Silhouette SVG -->
+                        <svg viewBox="0 0 220 82" class="w-44 h-16 -mt-1 drop-shadow-[0_4px_10px_rgba(240,62,20,0.45)]" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <!-- Mirrors -->
+                            <path d="M22 36 L10 31 L14 27 L27 32 Z" fill="#e0320b"/>
+                            <path d="M198 36 L210 31 L206 27 L193 32 Z" fill="#e0320b"/>
+                            <!-- Cabin / Windshield -->
+                            <path d="M44 33 L64 14 Q110 9 156 14 L176 33 Z" fill="#180a0a" stroke="#f03e14" stroke-width="2"/>
+                            <path d="M53 31 L68 17 Q110 13 152 17 L167 31 Z" fill="#0b0505"/>
+                            <!-- Hood & Fenders -->
+                            <path d="M20 46 Q24 33 44 32 L176 32 Q196 33 200 46 L204 62 Q204 68 194 69 L26 69 Q16 68 16 62 Z" fill="url(#masCarGrad)" stroke="#ff6a45" stroke-width="1.5"/>
+                            <!-- Hood Vents / Lines -->
+                            <path d="M68 33 L60 47 M152 33 L160 47" stroke="#5e1204" stroke-width="2" stroke-linecap="round"/>
+                            <!-- Aggressive Headlights -->
+                            <path d="M25 46 L56 50 L49 55 L23 52 Z" fill="#ffffff"/>
+                            <path d="M195 46 L164 50 L171 55 L197 52 Z" fill="#ffffff"/>
+                            <!-- Center Grille -->
+                            <path d="M68 53 L152 53 L145 64 L75 64 Z" fill="#0d0505" stroke="#ff5124" stroke-width="1.2"/>
+                            <!-- Lower Splitter -->
+                            <path d="M22 68 L198 68 L192 73 L28 73 Z" fill="#1a0808"/>
+                            <defs>
+                                <linearGradient id="masCarGrad" x1="110" y1="32" x2="110" y2="70" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#ff5a1f"/>
+                                    <stop offset="55%" stop-color="#d92d07"/>
+                                    <stop offset="100%" stop-color="#7a1203"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Right: T.R.U.E. Acronym Breakdown -->
+                <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-left w-full sm:border-l sm:border-[#2e1515] sm:pl-6">
+                    <div class="flex items-baseline">
+                        <span class="text-xl font-black italic text-[#f03e14] w-6 inline-block">T</span>
+                        <span class="text-sm sm:text-base font-bold text-white tracking-wide">rust</span>
+                    </div>
+                    <div class="flex items-baseline">
+                        <span class="text-xl font-black italic text-[#f03e14] w-6 inline-block">R</span>
+                        <span class="text-sm sm:text-base font-bold text-white tracking-wide">esponsibility</span>
+                    </div>
+                    <div class="flex items-baseline">
+                        <span class="text-xl font-black italic text-[#f03e14] w-6 inline-block">U</span>
+                        <span class="text-sm sm:text-base font-bold text-white tracking-wide">ncompromising Standards</span>
+                    </div>
+                    <div class="flex items-baseline">
+                        <span class="text-xl font-black italic text-[#f03e14] w-6 inline-block">E</span>
+                        <span class="text-sm sm:text-base font-bold text-white tracking-wide">thics</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-[#361717] py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        Mobile Auto Solutions &bull; ADAS &amp; Diagnostic KPI Tracker &bull; Daily Auto-Reset After Midnight
+    </footer>
+
+    <script>
+        // =========================================================================
+        // STATE, MAKE WEIGHTS (B), SERVICE WEIGHTS (m), & CONSTANTS
+        // =========================================================================
+        const STORAGE_KEY = 'adas_diagnostic_kpi_tracker_v3';
+        const ACTIVE_DATE_KEY = 'adas_diagnostic_kpi_active_date_v1';
+        const YESTERDAY_ARCHIVE_KEY = 'adas_diagnostic_kpi_yesterday_archive_v1';
+        const DRAFT_KEY = 'adas_diagnostic_kpi_form_draft_v1';
+        const THEME_KEY = 'adas_diagnostic_kpi_theme';
+        const SLOPE_M_KEY = 'adas_diagnostic_kpi_slope_m';
+
+        const MAKE_WEIGHTS = {
+            'BMW/Mini': 1.9,
+            'FCA': 1.0,
+            'Ford/Lincoln': 1.2,
+            'GM': 1.1,
+            'Honda/Acura': 1.3,
+            'Hyundai/KIA/Genesis': 1.0,
+            'JLR': 1.5,
+            'Mazda': 1.1,
+            'Mitsubishi': 1.2,
+            'Nissan/Infiniti': 1.1,
+            'Subaru': 1.2,
+            'Toyota/Scion/Lexus': 1.3,
+            'VW/Audi': 1.2,
+            'Volvo': 1.4,
+            'Other/Custom': 1.0
+        };
+
+        const SERVICE_WEIGHTS = {
+            'ADAS 1': 1.0,
+            'ADAS 2': 1.0,
+            'ADAS 3': 1.0,
+            'SWS': 0.5,
+            'SAS': 0.5,
+            'All Sensor Learn': 0.5,
+            'Diagnostic Assistance Fee': 0.5
+        };
+
+        let slopeM = 1.0;
+        let tickets = [];
+        let pendingConfirmCallback = null;
+        let currentTrackedDate = '';
+        let visibleServiceSlots = 3;
+
+        function setVisibleServiceSlots(count) {
+            visibleServiceSlots = Math.min(5, Math.max(3, count));
+            const slot4 = document.getElementById('serviceSlot4');
+            const slot5 = document.getElementById('serviceSlot5');
+            const btn = document.getElementById('addServiceSlotBtn');
+            const btnText = document.getElementById('addServiceSlotBtnText');
+            const label = document.getElementById('visibleServicesCountLabel');
+
+            if (slot4) slot4.classList.toggle('hidden', visibleServiceSlots < 4);
+            if (slot5) slot5.classList.toggle('hidden', visibleServiceSlots < 5);
+
+            if (btn && btnText) {
+                if (visibleServiceSlots >= 5) {
+                    btn.classList.add('hidden');
+                } else {
+                    btn.classList.remove('hidden');
+                    btnText.textContent = `Add Service (Service ${visibleServiceSlots + 1})`;
+                }
+            }
+            if (label) {
+                label.textContent = `Showing ${visibleServiceSlots} of 5 service slots`;
+            }
+        }
+
+        function addNextServiceSlot() {
+            if (visibleServiceSlots < 5) {
+                setVisibleServiceSlots(visibleServiceSlots + 1);
+                saveFormDraft();
+            }
+        }
+
+        function handleUppercaseTextInput(inputEl) {
+            const start = inputEl.selectionStart;
+            const end = inputEl.selectionEnd;
+            inputEl.value = inputEl.value.toUpperCase();
+            if (typeof start === 'number' && typeof end === 'number') {
+                inputEl.setSelectionRange(start, end);
+            }
+            saveFormDraft();
+        }
+
+        function getLocalDateString(dateObj = new Date()) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // =========================================================================
+        // INITIALIZATION, MIDNIGHT DAILY RESET, CROSS-TAB SYNC & PERSISTENCE
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            requestPersistentStorage();
+            loadSlopeM();
+            renderMakeWeightReferenceGrid();
+            renderServiceWeightReferenceGrid();
+            populateMakeFilterDropdown();
+            loadTickets();
+            updateActiveDateLabel();
+            recalculateKpiPoints();
+            restoreFormDraft();
+            renderAll();
+
+            // Check every 30 seconds and on tab focus if midnight has passed while tab stayed open
+            setInterval(checkMidnightRollover, 30000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    checkMidnightRollover();
+                }
+            });
+
+            // Real-time synchronization across duplicated or multiple Chrome tabs
+            window.addEventListener('storage', (e) => {
+                if (e.key === STORAGE_KEY && e.newValue) {
+                    try {
+                        tickets = JSON.parse(e.newValue);
+                        renderAll();
+                        flashSyncIndicator('Synced from another tab');
+                    } catch (err) {
+                        console.error('Cross-tab sync error:', err);
+                    }
+                } else if (e.key === ACTIVE_DATE_KEY && e.newValue) {
+                    currentTrackedDate = e.newValue;
+                    updateActiveDateLabel();
+                    loadTickets();
+                    renderAll();
+                } else if (e.key === SLOPE_M_KEY && e.newValue) {
+                    loadSlopeM();
+                    recalculateKpiPoints();
+                } else if (e.key === THEME_KEY) {
+                    initTheme();
+                }
+            });
+
+            // Warn before closing tab only if an unsaved form draft is currently in progress
+            window.addEventListener('beforeunload', (e) => {
+                if (hasUnsavedFormDraft()) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+
+            // Close dropdowns/modals on outside click or Escape key
+            document.addEventListener('click', (e) => {
+                const backupContainer = document.getElementById('backupDropdownContainer');
+                const backupMenu = document.getElementById('backupMenu');
+                if (backupContainer && !backupContainer.contains(e.target)) {
+                    backupMenu.classList.add('hidden');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closePasteModal();
+                    closeDeployModal();
+                    closeConfirmModal();
+                }
+            });
+        });
+
+        function updateActiveDateLabel() {
+            const el = document.getElementById('activeSessionDateLabel');
+            if (el) {
+                el.textContent = currentTrackedDate || getLocalDateString();
+            }
+        }
+
+        function flashSyncIndicator(label) {
+            const el = document.getElementById('syncStatusIndicator');
+            if (!el) return;
+            el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping inline-block"></span><span class="text-blue-600 dark:text-blue-400 font-medium">${escapeHtml(label)}</span>`;
+            setTimeout(() => {
+                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span><span>Daily Log (<span id="activeSessionDateLabel">${escapeHtml(currentTrackedDate || getLocalDateString())}</span>) &bull; Resets at Midnight</span>`;
+            }, 2500);
+        }
+
+        function checkMidnightRollover() {
+            const today = getLocalDateString();
+            const storedDate = localStorage.getItem(ACTIVE_DATE_KEY);
+            if (storedDate && storedDate !== today) {
+                performMidnightReset(storedDate, today);
+                renderAll();
+                showToast(`Midnight passed (${today}) — tracker reset to a clean slate for today!`, 'info');
+            }
+        }
+
+        function performMidnightReset(previousDate, todayDate) {
+            try {
+                const rawExisting = localStorage.getItem(STORAGE_KEY);
+                if (rawExisting) {
+                    const prevTickets = JSON.parse(rawExisting);
+                    const realPrevTickets = Array.isArray(prevTickets) ? prevTickets.filter(t => !t.isSample) : [];
+                    if (realPrevTickets.length > 0) {
+                        localStorage.setItem(YESTERDAY_ARCHIVE_KEY, JSON.stringify({
+                            date: previousDate,
+                            tickets: realPrevTickets
+                        }));
+                    }
+                }
+            } catch (err) {
+                console.error('Error archiving previous day tickets:', err);
+            }
+
+            tickets = [];
+            currentTrackedDate = todayDate;
+            localStorage.setItem(ACTIVE_DATE_KEY, todayDate);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+            clearFormDraft();
+            resetForm();
+            updateActiveDateLabel();
+        }
+
+        function downloadYesterdayArchiveCSV() {
+            try {
+                const rawArchive = localStorage.getItem(YESTERDAY_ARCHIVE_KEY);
+                if (!rawArchive) {
+                    showToast('No archived records found from yesterday.', 'info');
+                    return;
+                }
+                const archive = JSON.parse(rawArchive);
+                const list = archive.tickets || [];
+                if (list.length === 0) {
+                    showToast('Yesterday had 0 logged tickets.', 'info');
+                    return;
+                }
+
+                const headers = [
+                    'Date', 'Ticket Type', 'Ticket#', 'Vehicle Make', 'Make Weight (B)',
+                    'VIN', 'Service 1', 'Qty 1', 'Service 2', 'Qty 2',
+                    'Service 3', 'Qty 3', 'Service 4', 'Qty 4', 'Service 5', 'Qty 5',
+                    'Status', 'Earned KPI Pts'
+                ];
+
+                const rows = list.map(t => {
+                    const isIvs = t.ticketType === 'Ivs ticket';
+                    const weightB = isIvs ? 0 : (t.makeWeight ?? getMakeWeight(t.vehicleMake));
+                    return [
+                        t.date || archive.date || '',
+                        t.ticketType,
+                        (t.ticketNumber || '').toUpperCase(),
+                        t.vehicleMake,
+                        Number(weightB).toFixed(1),
+                        (t.vin || '').toUpperCase(),
+                        t.service1 || '',
+                        t.qty1 ?? 0,
+                        t.service2 || '',
+                        t.qty2 ?? 0,
+                        t.service3 || '',
+                        t.qty3 ?? 0,
+                        t.service4 || '',
+                        t.qty4 ?? 0,
+                        t.service5 || '',
+                        t.qty5 ?? 0,
+                        t.status,
+                        (parseFloat(t.earnedKpiPts) || 0).toFixed(2)
+                    ].map(escapeCSVField).join(',');
+                });
+
+                const csvContent = [headers.join(','), ...rows].join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `ADAS_KPI_Archive_${archive.date || 'Yesterday'}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+                showToast(`Downloaded ${list.length} ticket(s) from ${archive.date}.`, 'success');
+            } catch (err) {
+                showToast('Could not export yesterday archive.', 'error');
+            }
+        }
+
+        function dismissYesterdayBanner() {
+            localStorage.removeItem(YESTERDAY_ARCHIVE_KEY);
+            const banner = document.getElementById('yesterdayArchiveBanner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        async function requestPersistentStorage() {
+            if (navigator.storage && navigator.storage.persist) {
+                try {
+                    await navigator.storage.persist();
+                } catch (err) {
+                    // Silently ignore if browser blocks prompt
+                }
+            }
+        }
+
+        function hasUnsavedFormDraft() {
+            const ticketNum = document.getElementById('ticketNumber')?.value.trim();
+            const vin = document.getElementById('vin')?.value.trim();
+            const editId = document.getElementById('editRecordId')?.value;
+            return Boolean(ticketNum || vin || editId);
+        }
+
+        function saveFormDraft() {
+            try {
+                const draft = {
+                    editRecordId: document.getElementById('editRecordId').value,
+                    visibleServiceSlots,
+                    ticketType: document.getElementById('ticketType').value,
+                    ticketNumber: document.getElementById('ticketNumber').value.toUpperCase(),
+                    vehicleMake: document.getElementById('vehicleMake').value,
+                    customMakeInput: document.getElementById('customMakeInput').value.toUpperCase(),
+                    vin: document.getElementById('vin').value.toUpperCase(),
+                    service1: document.getElementById('service1').value,
+                    qty1: document.getElementById('qty1').value,
+                    service2: document.getElementById('service2').value,
+                    qty2: document.getElementById('qty2').value,
+                    service3: document.getElementById('service3').value,
+                    qty3: document.getElementById('qty3').value,
+                    service4: document.getElementById('service4').value,
+                    qty4: document.getElementById('qty4').value,
+                    service5: document.getElementById('service5').value,
+                    qty5: document.getElementById('qty5').value,
+                    status: document.getElementById('status').value,
+                    autoCalcToggle: document.getElementById('autoCalcToggle').checked,
+                    earnedKpiPts: document.getElementById('earnedKpiPts').value
+                };
+
+                const hasContent = Boolean(
+                    draft.ticketNumber.trim() ||
+                    draft.vin.trim() ||
+                    draft.service1 ||
+                    draft.service2 ||
+                    draft.service3 ||
+                    draft.service4 ||
+                    draft.service5 ||
+                    draft.editRecordId
+                );
+
+                const badge = document.getElementById('draftSavedBadge');
+                if (hasContent) {
+                    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+                    if (badge) badge.classList.remove('hidden');
+                } else {
+                    localStorage.removeItem(DRAFT_KEY);
+                    if (badge) badge.classList.add('hidden');
+                }
+            } catch (err) {
+                // Ignore draft save errors
+            }
+        }
+
+        function restoreFormDraft() {
+            try {
+                const rawDraft = localStorage.getItem(DRAFT_KEY);
+                if (!rawDraft) return;
+                const draft = JSON.parse(rawDraft);
+                if (!draft) return;
+
+                if (draft.ticketType) document.getElementById('ticketType').value = draft.ticketType;
+                if (draft.ticketNumber) document.getElementById('ticketNumber').value = draft.ticketNumber.toUpperCase();
+                if (draft.vehicleMake) {
+                    document.getElementById('vehicleMake').value = draft.vehicleMake;
+                    if (draft.vehicleMake === 'Other/Custom') {
+                        document.getElementById('customMakeInput').value = (draft.customMakeInput || '').toUpperCase();
+                        document.getElementById('customMakeInput').classList.remove('hidden');
+                    }
+                }
+                updateMakeWeightBadge();
+
+                if (draft.vin) {
+                    const vinInput = document.getElementById('vin');
+                    vinInput.value = draft.vin.toUpperCase();
+                    handleVinInput(vinInput);
+                }
+
+                const neededSlots = Math.max(
+                    draft.visibleServiceSlots || 3,
+                    draft.service5 ? 5 : (draft.service4 ? 4 : 3)
+                );
+                setVisibleServiceSlots(neededSlots);
+
+                if (draft.service1) setServiceDropdownValue(document.getElementById('service1'), draft.service1);
+                if (draft.qty1 !== undefined) document.getElementById('qty1').value = draft.qty1;
+                if (draft.service2) setServiceDropdownValue(document.getElementById('service2'), draft.service2);
+                if (draft.qty2 !== undefined) document.getElementById('qty2').value = draft.qty2;
+                if (draft.service3) setServiceDropdownValue(document.getElementById('service3'), draft.service3);
+                if (draft.qty3 !== undefined) document.getElementById('qty3').value = draft.qty3;
+                if (draft.service4) setServiceDropdownValue(document.getElementById('service4'), draft.service4);
+                if (draft.qty4 !== undefined) document.getElementById('qty4').value = draft.qty4;
+                if (draft.service5) setServiceDropdownValue(document.getElementById('service5'), draft.service5);
+                if (draft.qty5 !== undefined) document.getElementById('qty5').value = draft.qty5;
+
+                if (draft.status) document.getElementById('status').value = draft.status;
+                if (typeof draft.autoCalcToggle === 'boolean') {
+                    document.getElementById('autoCalcToggle').checked = draft.autoCalcToggle;
+                }
+                recalculateKpiPoints();
+                if (!draft.autoCalcToggle && draft.earnedKpiPts) {
+                    document.getElementById('earnedKpiPts').value = draft.earnedKpiPts;
+                    handleAutoCalcToggle();
+                }
+
+                const badge = document.getElementById('draftSavedBadge');
+                if (badge) badge.classList.remove('hidden');
+            } catch (err) {
+                console.error('Error restoring form draft:', err);
+            }
+        }
+
+        function clearFormDraft() {
+            localStorage.removeItem(DRAFT_KEY);
+            const badge = document.getElementById('draftSavedBadge');
+            if (badge) badge.classList.add('hidden');
+        }
+
+        function populateMakeFilterDropdown() {
+            const filterSelect = document.getElementById('filterMake');
+            if (!filterSelect) return;
+            Object.entries(MAKE_WEIGHTS).forEach(([make, weight]) => {
+                if (make === 'Other/Custom') return;
+                const opt = document.createElement('option');
+                opt.value = make;
+                opt.textContent = `${make} (B=${weight.toFixed(1)})`;
+                filterSelect.appendChild(opt);
+            });
+        }
+
+        function getServiceWeight(serviceName) {
+            if (!serviceName) return 0;
+            if (Object.prototype.hasOwnProperty.call(SERVICE_WEIGHTS, serviceName)) {
+                return SERVICE_WEIGHTS[serviceName];
+            }
+            const lower = String(serviceName).trim().toLowerCase();
+            for (const [key, pts] of Object.entries(SERVICE_WEIGHTS)) {
+                if (key.toLowerCase() === lower) return pts;
+            }
+            return 0;
+        }
+
+        function renderServiceWeightReferenceGrid() {
+            const grid = document.getElementById('serviceWeightReferenceGrid');
+            if (!grid) return;
+
+            grid.innerHTML = Object.entries(SERVICE_WEIGHTS)
+                .map(([service, pts]) => `
+                    <button type="button" onclick="quickAddServiceFromReference('${service}')" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 text-left transition cursor-pointer">
+                        <span class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate pr-1">${escapeHtml(service)}</span>
+                        <span class="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0">${pts.toFixed(1)}</span>
+                    </button>
+                `).join('');
+        }
+
+        function quickAddServiceFromReference(serviceName) {
+            const slots = [
+                { srvId: 'service1', qtyId: 'qty1', slotNum: 1 },
+                { srvId: 'service2', qtyId: 'qty2', slotNum: 2 },
+                { srvId: 'service3', qtyId: 'qty3', slotNum: 3 },
+                { srvId: 'service4', qtyId: 'qty4', slotNum: 4 },
+                { srvId: 'service5', qtyId: 'qty5', slotNum: 5 }
+            ];
+
+            // If service already exists in a slot, increment its Qty
+            for (const slot of slots) {
+                const srvEl = document.getElementById(slot.srvId);
+                const qtyEl = document.getElementById(slot.qtyId);
+                if (srvEl.value === serviceName) {
+                    if (slot.slotNum > visibleServiceSlots) {
+                        setVisibleServiceSlots(slot.slotNum);
+                    }
+                    qtyEl.value = (parseInt(qtyEl.value, 10) || 0) + 1;
+                    recalculateKpiPoints();
+                    saveFormDraft();
+                    showToast(`Incremented ${serviceName} to Qty ${qtyEl.value}`, 'info');
+                    return;
+                }
+            }
+
+            // Otherwise place it in the first empty slot (auto-expanding slot 4 or 5 if needed)
+            for (const slot of slots) {
+                const srvEl = document.getElementById(slot.srvId);
+                const qtyEl = document.getElementById(slot.qtyId);
+                if (!srvEl.value) {
+                    if (slot.slotNum > visibleServiceSlots) {
+                        setVisibleServiceSlots(slot.slotNum);
+                    }
+                    setServiceDropdownValue(srvEl, serviceName);
+                    qtyEl.value = 1;
+                    recalculateKpiPoints();
+                    saveFormDraft();
+                    showToast(`Added ${serviceName} (${getServiceWeight(serviceName).toFixed(1)} pts)`, 'info');
+                    return;
+                }
+            }
+
+            showToast('All 5 service slots are full. Clear one or adjust Qty.', 'error');
+        }
+
+        function setServiceDropdownValue(selectEl, value) {
+            if (!value) {
+                selectEl.value = '';
+                return;
+            }
+            const exists = Array.from(selectEl.options).some(opt => opt.value === value);
+            if (!exists) {
+                const opt = document.createElement('option');
+                opt.value = value;
+                opt.textContent = `${value} (Custom)`;
+                selectEl.appendChild(opt);
+            }
+            selectEl.value = value;
+        }
+
+        function loadSlopeM() {
+            const savedM = localStorage.getItem(SLOPE_M_KEY);
+            if (savedM !== null && !isNaN(parseFloat(savedM))) {
+                slopeM = Math.max(0, parseFloat(savedM));
+            }
+            const input = document.getElementById('slopeMInput');
+            if (input) input.value = slopeM.toFixed(1);
+        }
+
+        function handleSlopeMChange(val) {
+            const parsed = parseFloat(val);
+            slopeM = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+            localStorage.setItem(SLOPE_M_KEY, slopeM.toString());
+            recalculateKpiPoints();
+        }
+
+        function getMakeWeight(makeKey) {
+            if (Object.prototype.hasOwnProperty.call(MAKE_WEIGHTS, makeKey)) {
+                return MAKE_WEIGHTS[makeKey];
+            }
+            const normalized = String(makeKey || '').trim().toLowerCase();
+            if (normalized.includes('bmw') || normalized.includes('mini')) return 1.9;
+            if (normalized.includes('fca') || normalized.includes('jeep') || normalized.includes('ram') || normalized.includes('dodge') || normalized.includes('chrysler')) return 1.0;
+            if (normalized.includes('ford') || normalized.includes('lincoln')) return 1.2;
+            if (normalized === 'gm' || normalized.includes('chev') || normalized.includes('gmc') || normalized.includes('cadillac') || normalized.includes('buick')) return 1.1;
+            if (normalized.includes('honda') || normalized.includes('acura')) return 1.3;
+            if (normalized.includes('hyundai') || normalized.includes('kia') || normalized.includes('genesis')) return 1.0;
+            if (normalized.includes('jlr') || normalized.includes('jaguar') || normalized.includes('land rover')) return 1.5;
+            if (normalized.includes('mazda')) return 1.1;
+            if (normalized.includes('mitsubishi')) return 1.2;
+            if (normalized.includes('nissan') || normalized.includes('infiniti')) return 1.1;
+            if (normalized.includes('subaru')) return 1.2;
+            if (normalized.includes('toyota') || normalized.includes('scion') || normalized.includes('lexus')) return 1.3;
+            if (normalized.includes('vw') || normalized.includes('volkswagen') || normalized.includes('audi')) return 1.2;
+            if (normalized.includes('volvo')) return 1.4;
+            return 1.0;
+        }
+
+        function renderMakeWeightReferenceGrid() {
+            const grid = document.getElementById('makeWeightReferenceGrid');
+            if (!grid) return;
+
+            grid.innerHTML = Object.entries(MAKE_WEIGHTS)
+                .filter(([make]) => make !== 'Other/Custom')
+                .map(([make, weight]) => `
+                    <button type="button" onclick="selectMakeFromReference('${make}')" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 text-left transition cursor-pointer">
+                        <span class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate pr-1">${escapeHtml(make)}</span>
+                        <span class="font-mono text-xs font-bold text-blue-600 dark:text-blue-400 shrink-0">${weight.toFixed(1)}</span>
+                    </button>
+                `).join('');
+        }
+
+        function selectMakeFromReference(make) {
+            const select = document.getElementById('vehicleMake');
+            if (select) {
+                select.value = make;
+                handleMakeChange();
+                showToast(`Selected ${make} (B = ${getMakeWeight(make).toFixed(1)})`, 'info');
+            }
+        }
+
+        function toggleWeightTable() {
+            const drawer = document.getElementById('makeWeightReferenceDrawer');
+            const text = document.getElementById('weightTableToggleText');
+            const icon = document.getElementById('weightTableToggleIcon');
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                text.textContent = 'Hide Make (B) & Service (m) Tables';
+                icon.className = 'fa-solid fa-chevron-up text-[10px]';
+            } else {
+                drawer.classList.add('hidden');
+                text.textContent = 'Show Make (B) & Service (m) Tables';
+                icon.className = 'fa-solid fa-chevron-down text-[10px]';
+            }
+        }
+
+        function openDeployModal() {
+            document.getElementById('deployModal').classList.remove('hidden');
+        }
+
+        function closeDeployModal() {
+            document.getElementById('deployModal').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // SESSION REPORT AUTO-FILL PARSER
+        // =========================================================================
+        function openPasteModal() {
+            const modal = document.getElementById('pasteReportModal');
+            const textarea = document.getElementById('rawReportInput');
+            textarea.value = '';
+            modal.classList.remove('hidden');
+            setTimeout(() => textarea.focus(), 50);
+        }
+
+        function closePasteModal() {
+            document.getElementById('pasteReportModal').classList.add('hidden');
+        }
+
+        async function pasteFromClipboardAndParse() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    document.getElementById('rawReportInput').value = text;
+                    parseAndFillReport();
+                } else {
+                    showToast('Clipboard is empty.', 'error');
+                }
+            } catch (err) {
+                showToast('Clipboard access blocked—press Ctrl+V / Cmd+V in the box and click Parse.', 'info');
+                document.getElementById('rawReportInput').focus();
+            }
+        }
+
+        function mapParsedMakeToGroup(vehicleLine) {
+            const v = vehicleLine.toLowerCase();
+            if (/\b(bmw|mini)\b/.test(v)) return 'BMW/Mini';
+            if (/\b(fca|jeep|ram|dodge|chrysler|fiat|alfa\s*romeo)\b/.test(v)) return 'FCA';
+            if (/\b(ford|lincoln|mercury)\b/.test(v)) return 'Ford/Lincoln';
+            if (/\b(gm|chevrolet|chevy|gmc|cadillac|buick|pontiac|saturn)\b/.test(v)) return 'GM';
+            if (/\b(honda|acura)\b/.test(v)) return 'Honda/Acura';
+            if (/\b(hyundai|kia|genesis)\b/.test(v)) return 'Hyundai/KIA/Genesis';
+            if (/\b(jlr|jaguar|land\s*rover|range\s*rover)\b/.test(v)) return 'JLR';
+            if (/\b(mazda)\b/.test(v)) return 'Mazda';
+            if (/\b(mitsubishi)\b/.test(v)) return 'Mitsubishi';
+            if (/\b(nissan|infiniti)\b/.test(v)) return 'Nissan/Infiniti';
+            if (/\b(subaru)\b/.test(v)) return 'Subaru';
+            if (/\b(toyota|scion|lexus)\b/.test(v)) return 'Toyota/Scion/Lexus';
+            if (/\b(vw|volkswagen|audi)\b/.test(v)) return 'VW/Audi';
+            if (/\b(volvo)\b/.test(v)) return 'Volvo';
+            return 'Other/Custom';
+        }
+
+        function parseAndFillReport() {
+            const raw = document.getElementById('rawReportInput').value.trim();
+            if (!raw) {
+                showToast('Please paste the session report text first.', 'error');
+                return;
+            }
+
+            // Ensure form is expanded
+            const form = document.getElementById('ticketForm');
+            if (form.classList.contains('hidden')) {
+                toggleFormCollapse();
+            }
+
+            // 1. Extract Session -> Ticket# (normalized to uppercase)
+            const sessionMatch = raw.match(/Session:\s*([A-Za-z0-9-]+)/i);
+            const sessionNum = sessionMatch ? sessionMatch[1].trim().toUpperCase() : '';
+
+            // 2. Extract Service -> Ticket Type ('Post/Pre scan' vs 'Ivs ticket') & Status ('InProccess' vs 'Completed')
+            const serviceMatch = raw.match(/Service:\s*([^\r\n]+)/i);
+            const serviceStr = serviceMatch ? serviceMatch[1].trim() : '';
+            const detectedType = /\bivs\b/i.test(serviceStr) ? 'Ivs ticket' : 'Post/Pre scan';
+            const detectedStatus = /\bin\s*process\b/i.test(serviceStr) ? 'InProccess' : 'Completed';
+
+            // 3. Extract Vehicle line & VIN (17-char alphanumeric inside parentheses or standalone)
+            const vehicleMatch = raw.match(/Vehicle:\s*([^\r\n]+)/i);
+            const vehicleLine = vehicleMatch ? vehicleMatch[1].trim() : '';
+
+            let vinStr = '';
+            const parenVinMatch = vehicleLine.match(/\(([A-HJ-NPR-Z0-9]{17})\)/i) || raw.match(/\(([A-HJ-NPR-Z0-9]{17})\)/i);
+            if (parenVinMatch) {
+                vinStr = parenVinMatch[1].toUpperCase();
+            } else {
+                const standaloneVinMatch = raw.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
+                if (standaloneVinMatch) {
+                    vinStr = standaloneVinMatch[1].toUpperCase();
+                }
+            }
+
+            // 4. Determine Vehicle Make group
+            const mappedMake = mapParsedMakeToGroup(vehicleLine || raw);
+
+            // 5. Extract ADDITIONAL SERVICES -> Service 1 through Service 5
+            const parsedServices = parseAdditionalServicesBlock(raw, mappedMake);
+
+            // Populate Form Fields
+            document.getElementById('ticketType').value = detectedType;
+            document.getElementById('status').value = detectedStatus;
+
+            if (sessionNum) {
+                document.getElementById('ticketNumber').value = sessionNum;
+            }
+
+            const makeSelectEl = document.getElementById('vehicleMake');
+            makeSelectEl.value = mappedMake;
+            if (mappedMake === 'Other/Custom' && vehicleLine) {
+                const cleanCustom = vehicleLine.replace(/\([^)]*\)/g, '').replace(/^\d{4}\s+/, '').trim().toUpperCase();
+                document.getElementById('customMakeInput').value = cleanCustom;
+                document.getElementById('customMakeInput').classList.remove('hidden');
+            } else {
+                document.getElementById('customMakeInput').classList.add('hidden');
+            }
+
+            if (vinStr) {
+                const vinInput = document.getElementById('vin');
+                vinInput.value = vinStr.toUpperCase();
+                handleVinInput(vinInput);
+            }
+
+            // Expand service slots if report contains 4 or 5 services
+            setVisibleServiceSlots(Math.max(3, parsedServices.length));
+
+            // Fill Service 1-5 & Qty 1-5 (grouping identical services into Qty)
+            const slotIds = [
+                { srv: 'service1', qty: 'qty1' },
+                { srv: 'service2', qty: 'qty2' },
+                { srv: 'service3', qty: 'qty3' },
+                { srv: 'service4', qty: 'qty4' },
+                { srv: 'service5', qty: 'qty5' }
+            ];
+            slotIds.forEach((slot, idx) => {
+                const entry = parsedServices[idx];
+                const srvName = entry ? entry.name : '';
+                const srvQty = entry ? entry.qty : 0;
+                setServiceDropdownValue(document.getElementById(slot.srv), srvName);
+                document.getElementById(slot.qty).value = srvQty;
+            });
+
+            // Recalculate B weight and Y = mx + B points & save draft
+            updateMakeWeightBadge();
+            recalculateKpiPoints();
+            saveFormDraft();
+
+            closePasteModal();
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const formattedServices = parsedServices.map(s => s.qty > 1 ? `${s.name} (x${s.qty})` : s.name);
+            const summaryParts = [
+                detectedType,
+                sessionNum ? `#${sessionNum}` : null,
+                mappedMake,
+                vinStr ? `VIN (${vinStr.slice(-6)})` : null,
+                formattedServices.length ? `Services: ${formattedServices.join(', ')}` : null
+            ].filter(Boolean);
+
+            showToast(`Auto-filled: ${summaryParts.join(' • ')}`, 'success');
+        }
+
+        function parseAdditionalServicesBlock(rawText, vehicleMake) {
+            const sectionMatch = rawText.match(/ADDITIONAL SERVICES:\s*([\s\S]*?)(?=\n[A-Z][A-Z\s]{3,}\n-{3,}|$)/i);
+            if (!sectionMatch) return [];
+
+            const sectionBody = sectionMatch[1];
+            const blocks = sectionBody.trim().split(/\n\s*\n/);
+            const groupedServices = [];
+
+            for (const block of blocks) {
+                const lines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                if (lines.length === 0) continue;
+
+                const header = lines[0].replace(/:$/, '').trim();
+                const blockLower = block.toLowerCase();
+                let mappedService = '';
+
+                if (/^calibration$/i.test(header) || /\bcalibration\b/i.test(header)) {
+                    if (/level\s*3/i.test(blockLower)) {
+                        mappedService = 'ADAS 3';
+                    } else if (/level\s*2/i.test(blockLower)) {
+                        mappedService = 'ADAS 2';
+                    } else {
+                        mappedService = 'ADAS 1';
+                    }
+                } else if (/\bsas\b/i.test(header)) {
+                    mappedService = vehicleMake === 'Honda/Acura' ? 'All Sensor Learn' : 'SAS';
+                } else if (/\bsws\b/i.test(header)) {
+                    mappedService = 'SWS';
+                } else if (/all\s*sensor\s*learn/i.test(header)) {
+                    mappedService = 'All Sensor Learn';
+                } else if (/diagnostic\s*assistance/i.test(header)) {
+                    mappedService = 'Diagnostic Assistance Fee';
+                }
+
+                if (mappedService) {
+                    const existing = groupedServices.find(item => item.name === mappedService);
+                    if (existing) {
+                        existing.qty += 1;
+                    } else if (groupedServices.length < 5) {
+                        groupedServices.push({ name: mappedService, qty: 1 });
+                    }
+                }
+            }
+
+            return groupedServices;
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+
+            if (savedTheme === 'light') {
+                html.classList.remove('dark');
+                if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', 'light');
+                icon.className = 'fa-solid fa-moon';
+            } else {
+                html.classList.add('dark');
+                if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', 'dark');
+                icon.className = 'fa-solid fa-sun';
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem(THEME_KEY, 'light');
+                if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', 'light');
+                icon.className = 'fa-solid fa-moon';
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem(THEME_KEY, 'dark');
+                if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', 'dark');
+                icon.className = 'fa-solid fa-sun';
+            }
+        }
+
+        function loadTickets() {
+            const today = getLocalDateString();
+            const storedDate = localStorage.getItem(ACTIVE_DATE_KEY);
+
+            // If a previous calendar day's data exists, reset clean for today (and archive yesterday's log)
+            if (storedDate && storedDate !== today) {
+                performMidnightReset(storedDate, today);
+                return;
+            }
+
+            currentTrackedDate = today;
+            localStorage.setItem(ACTIVE_DATE_KEY, today);
+
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw !== null) {
+                    const parsed = JSON.parse(raw);
+                    // Only keep real (non-sample) records matching today's local date
+                    tickets = Array.isArray(parsed)
+                        ? parsed.filter(t => !t.isSample && (!t.date || t.date === today))
+                        : [];
+                    if (tickets.length !== parsed.length) {
+                        saveTickets();
+                    }
+                } else {
+                    tickets = [];
+                    saveTickets();
+                }
+            } catch (err) {
+                console.error('Error loading from localStorage:', err);
+                tickets = [];
+            }
+        }
+
+        function saveTickets() {
+            try {
+                localStorage.setItem(ACTIVE_DATE_KEY, getLocalDateString());
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+            } catch (err) {
+                showToast('Storage quota exceeded! Please export a CSV/JSON backup.', 'error');
+            }
+        }
+
+        // =========================================================================
+        // FORM HANDLING & LIVE Y = mx + B CALCULATION
+        // =========================================================================
+        function handleTicketTypeChange() {
+            updateMakeWeightBadge();
+            recalculateKpiPoints();
+            saveFormDraft();
+        }
+
+        function handleMakeChange() {
+            const makeVal = document.getElementById('vehicleMake').value;
+            const customInput = document.getElementById('customMakeInput');
+            if (makeVal === 'Other/Custom') {
+                customInput.classList.remove('hidden');
+            } else {
+                customInput.classList.add('hidden');
+            }
+
+            // Rule: SAS for Honda/Acura is known as All Sensor Learn
+            if (makeVal === 'Honda/Acura') {
+                let converted = false;
+                ['service1', 'service2', 'service3', 'service4', 'service5'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && el.value === 'SAS') {
+                        el.value = 'All Sensor Learn';
+                        converted = true;
+                    }
+                });
+                if (converted) {
+                    showToast('Honda/Acura rule applied: SAS converted to All Sensor Learn.', 'info');
+                }
+            }
+
+            updateMakeWeightBadge();
+            recalculateKpiPoints();
+            saveFormDraft();
+        }
+
+        function getEffectiveMakeWeightB() {
+            const ticketType = document.getElementById('ticketType').value;
+            if (ticketType === 'Ivs ticket') {
+                return 0.0;
+            }
+            const makeVal = document.getElementById('vehicleMake').value;
+            return getMakeWeight(makeVal);
+        }
+
+        function updateMakeWeightBadge() {
+            const badge = document.getElementById('selectedMakeWeightBadge');
+            const ticketType = document.getElementById('ticketType').value;
+            const bVal = getEffectiveMakeWeightB();
+            if (badge) {
+                badge.textContent = ticketType === 'Ivs ticket'
+                    ? 'B = 0.0 (IVS)'
+                    : `B = ${bVal.toFixed(1)}`;
+            }
+        }
+
+        function handleVinInput(inputEl) {
+            inputEl.value = inputEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const len = inputEl.value.length;
+            const counter = document.getElementById('vinCounter');
+            if (counter) {
+                counter.textContent = `${len} / 17`;
+                counter.className = len === 17
+                    ? 'text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                    : 'text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
+            }
+            saveFormDraft();
+        }
+
+        function handleServiceSelectChange(selectEl, qtyInputId) {
+            const makeVal = document.getElementById('vehicleMake').value;
+            if (makeVal === 'Honda/Acura' && selectEl.value === 'SAS') {
+                selectEl.value = 'All Sensor Learn';
+                showToast('Honda/Acura rule: SAS is logged as All Sensor Learn.', 'info');
+            }
+
+            const qtyEl = document.getElementById(qtyInputId);
+            if (selectEl.value && (parseInt(qtyEl.value, 10) || 0) === 0) {
+                qtyEl.value = 1;
+            } else if (!selectEl.value) {
+                qtyEl.value = 0;
+            }
+            recalculateKpiPoints();
+            saveFormDraft();
+        }
+
+        function handleStatusChange() {
+            recalculateKpiPoints();
+            saveFormDraft();
+        }
+
+        function handleAutoCalcToggle() {
+            const isAuto = document.getElementById('autoCalcToggle').checked;
+            if (isAuto) {
+                recalculateKpiPoints();
+            }
+            saveFormDraft();
+        }
+
+        function handleManualPtsInput() {
+            document.getElementById('autoCalcToggle').checked = false;
+            saveFormDraft();
+        }
+
+        function recalculateKpiPoints() {
+            const s1 = document.getElementById('service1').value;
+            const q1 = Math.max(0, parseFloat(document.getElementById('qty1').value) || 0);
+            const s2 = document.getElementById('service2').value;
+            const q2 = Math.max(0, parseFloat(document.getElementById('qty2').value) || 0);
+            const s3 = document.getElementById('service3').value;
+            const q3 = Math.max(0, parseFloat(document.getElementById('qty3').value) || 0);
+            const s4 = document.getElementById('service4').value;
+            const q4 = Math.max(0, parseFloat(document.getElementById('qty4').value) || 0);
+            const s5 = document.getElementById('service5').value;
+            const q5 = Math.max(0, parseFloat(document.getElementById('qty5').value) || 0);
+
+            const pts1 = getServiceWeight(s1) * q1 * slopeM;
+            const pts2 = getServiceWeight(s2) * q2 * slopeM;
+            const pts3 = getServiceWeight(s3) * q3 * slopeM;
+            const pts4 = getServiceWeight(s4) * q4 * slopeM;
+            const pts5 = getServiceWeight(s5) * q5 * slopeM;
+
+            document.getElementById('srv1SubBadge').textContent = `${pts1.toFixed(2)} pts`;
+            document.getElementById('srv2SubBadge').textContent = `${pts2.toFixed(2)} pts`;
+            document.getElementById('srv3SubBadge').textContent = `${pts3.toFixed(2)} pts`;
+            document.getElementById('srv4SubBadge').textContent = `${pts4.toFixed(2)} pts`;
+            document.getElementById('srv5SubBadge').textContent = `${pts5.toFixed(2)} pts`;
+
+            const mxTotal = pts1 + pts2 + pts3 + pts4 + pts5;
+            const bWeight = getEffectiveMakeWeightB();
+            const status = document.getElementById('status').value;
+            const isAuto = document.getElementById('autoCalcToggle').checked;
+            const ptsInput = document.getElementById('earnedKpiPts');
+            const pill = document.getElementById('formulaBreakdownPill');
+
+            if (status === 'Non Billable') {
+                if (isAuto) {
+                    ptsInput.value = '0.50';
+                }
+                pill.textContent = 'Non Billable Flat Rate = 0.50 pts';
+                return;
+            }
+
+            const yTotal = mxTotal + bWeight;
+            if (isAuto) {
+                ptsInput.value = yTotal.toFixed(2);
+            }
+            pill.textContent = `Y = ${mxTotal.toFixed(2)} [mx] + ${bWeight.toFixed(2)} [B] = ${yTotal.toFixed(2)} pts`;
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const editId = document.getElementById('editRecordId').value;
+            const ticketType = document.getElementById('ticketType').value;
+            const ticketNumber = document.getElementById('ticketNumber').value.trim().toUpperCase();
+            const selectedMake = document.getElementById('vehicleMake').value;
+            const customMake = document.getElementById('customMakeInput').value.trim().toUpperCase();
+            const vehicleMake = (selectedMake === 'Other/Custom' && customMake) ? customMake : selectedMake;
+            const makeWeight = ticketType === 'Ivs ticket' ? 0.0 : getMakeWeight(selectedMake);
+            const vin = document.getElementById('vin').value.trim().toUpperCase();
+
+            const service1 = document.getElementById('service1').value;
+            const qty1 = Math.max(0, parseInt(document.getElementById('qty1').value, 10) || 0);
+            const service2 = document.getElementById('service2').value;
+            const qty2 = Math.max(0, parseInt(document.getElementById('qty2').value, 10) || 0);
+            const service3 = document.getElementById('service3').value;
+            const qty3 = Math.max(0, parseInt(document.getElementById('qty3').value, 10) || 0);
+            const service4 = document.getElementById('service4').value;
+            const qty4 = Math.max(0, parseInt(document.getElementById('qty4').value, 10) || 0);
+            const service5 = document.getElementById('service5').value;
+            const qty5 = Math.max(0, parseInt(document.getElementById('qty5').value, 10) || 0);
+
+            const status = document.getElementById('status').value;
+            const earnedKpiPts = parseFloat(document.getElementById('earnedKpiPts').value) || 0;
+            const today = getLocalDateString();
+
+            if (editId) {
+                const idx = tickets.findIndex(t => t.id === editId);
+                if (idx !== -1) {
+                    tickets[idx] = {
+                        ...tickets[idx],
+                        ticketType,
+                        ticketNumber,
+                        vehicleMake,
+                        makeWeight,
+                        vin,
+                        service1,
+                        qty1,
+                        service2,
+                        qty2,
+                        service3,
+                        qty3,
+                        service4,
+                        qty4,
+                        service5,
+                        qty5,
+                        status,
+                        earnedKpiPts,
+                        isSample: false
+                    };
+                    showToast(`Updated Ticket #${ticketNumber}`, 'success');
+                }
+            } else {
+                const newTicket = {
+                    id: 'tkt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    ticketType,
+                    ticketNumber,
+                    vehicleMake,
+                    makeWeight,
+                    vin,
+                    service1,
+                    qty1,
+                    service2,
+                    qty2,
+                    service3,
+                    qty3,
+                    service4,
+                    qty4,
+                    service5,
+                    qty5,
+                    status,
+                    earnedKpiPts,
+                    date: today,
+                    isSample: false
+                };
+                tickets.unshift(newTicket);
+                showToast(`Logged Ticket #${ticketNumber} (${earnedKpiPts.toFixed(2)} pts)`, 'success');
+            }
+
+            saveTickets();
+            clearFormDraft();
+            resetForm();
+            renderAll();
+        }
+
+        function resetForm() {
+            document.getElementById('editRecordId').value = '';
+            document.getElementById('ticketType').value = 'Post/Pre scan';
+            document.getElementById('ticketNumber').value = '';
+            document.getElementById('vehicleMake').value = 'Toyota/Scion/Lexus';
+            document.getElementById('customMakeInput').value = '';
+            document.getElementById('customMakeInput').classList.add('hidden');
+            document.getElementById('vin').value = '';
+            handleVinInput(document.getElementById('vin'));
+
+            document.getElementById('service1').value = '';
+            document.getElementById('qty1').value = 0;
+            document.getElementById('service2').value = '';
+            document.getElementById('qty2').value = 0;
+            document.getElementById('service3').value = '';
+            document.getElementById('qty3').value = 0;
+            document.getElementById('service4').value = '';
+            document.getElementById('qty4').value = 0;
+            document.getElementById('service5').value = '';
+            document.getElementById('qty5').value = 0;
+
+            setVisibleServiceSlots(3);
+
+            document.getElementById('status').value = 'Completed';
+            document.getElementById('autoCalcToggle').checked = true;
+
+            document.getElementById('formTitle').textContent = 'Log New KPI Ticket';
+            document.getElementById('formHeaderBadge').className = 'w-2.5 h-2.5 rounded-full bg-[#f03e14]';
+            document.getElementById('submitBtnText').textContent = 'Add Ticket Entry';
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+
+            updateMakeWeightBadge();
+            recalculateKpiPoints();
+            clearFormDraft();
+        }
+
+        function editTicket(id) {
+            const t = tickets.find(item => item.id === id);
+            if (!t) return;
+
+            const form = document.getElementById('ticketForm');
+            if (form.classList.contains('hidden')) {
+                toggleFormCollapse();
+            }
+
+            document.getElementById('editRecordId').value = t.id;
+            document.getElementById('ticketType').value = t.ticketType || 'Post/Pre scan';
+            document.getElementById('ticketNumber').value = (t.ticketNumber || '').toUpperCase();
+
+            const makeSelect = document.getElementById('vehicleMake');
+            if (Object.prototype.hasOwnProperty.call(MAKE_WEIGHTS, t.vehicleMake)) {
+                makeSelect.value = t.vehicleMake;
+                document.getElementById('customMakeInput').classList.add('hidden');
+            } else {
+                makeSelect.value = 'Other/Custom';
+                document.getElementById('customMakeInput').value = (t.vehicleMake || '').toUpperCase();
+                document.getElementById('customMakeInput').classList.remove('hidden');
+            }
+
+            const vinInput = document.getElementById('vin');
+            vinInput.value = (t.vin || '').toUpperCase();
+            handleVinInput(vinInput);
+
+            const neededSlots = t.service5 ? 5 : (t.service4 ? 4 : 3);
+            setVisibleServiceSlots(neededSlots);
+
+            setServiceDropdownValue(document.getElementById('service1'), t.service1 || '');
+            document.getElementById('qty1').value = t.qty1 ?? 0;
+            setServiceDropdownValue(document.getElementById('service2'), t.service2 || '');
+            document.getElementById('qty2').value = t.qty2 ?? 0;
+            setServiceDropdownValue(document.getElementById('service3'), t.service3 || '');
+            document.getElementById('qty3').value = t.qty3 ?? 0;
+            setServiceDropdownValue(document.getElementById('service4'), t.service4 || '');
+            document.getElementById('qty4').value = t.qty4 ?? 0;
+            setServiceDropdownValue(document.getElementById('service5'), t.service5 || '');
+            document.getElementById('qty5').value = t.qty5 ?? 0;
+
+            document.getElementById('status').value = t.status || 'Completed';
+            document.getElementById('autoCalcToggle').checked = false;
+            document.getElementById('earnedKpiPts').value = (parseFloat(t.earnedKpiPts) || 0).toFixed(2);
+
+            document.getElementById('formTitle').textContent = `Editing Ticket #${(t.ticketNumber || '').toUpperCase()}`;
+            document.getElementById('formHeaderBadge').className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+            document.getElementById('submitBtnText').textContent = 'Save Changes';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+            updateMakeWeightBadge();
+            recalculateKpiPoints();
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function deleteTicket(id) {
+            const t = tickets.find(item => item.id === id);
+            if (!t) return;
+            openConfirmModal(
+                'Delete Ticket Record',
+                `Remove Ticket #${t.ticketNumber} (${t.vehicleMake}) from today's KPI log?`,
+                () => {
+                    tickets = tickets.filter(item => item.id !== id);
+                    saveTickets();
+                    renderAll();
+                    showToast(`Deleted Ticket #${t.ticketNumber}`, 'info');
+                }
+            );
+        }
+
+        function cycleStatus(id) {
+            const idx = tickets.findIndex(item => item.id === id);
+            if (idx === -1) return;
+
+            const order = ['Completed', 'InProccess', 'Non Billable'];
+            const current = tickets[idx].status;
+            const nextStatus = order[(order.indexOf(current) + 1) % order.length];
+            const t = tickets[idx];
+
+            let newPts = parseFloat(t.earnedKpiPts) || 0;
+            if (nextStatus === 'Non Billable') {
+                newPts = 0.50;
+            } else if (current === 'Non Billable') {
+                const mx = (getServiceWeight(t.service1) * (t.qty1 || 0) +
+                            getServiceWeight(t.service2) * (t.qty2 || 0) +
+                            getServiceWeight(t.service3) * (t.qty3 || 0) +
+                            getServiceWeight(t.service4) * (t.qty4 || 0) +
+                            getServiceWeight(t.service5) * (t.qty5 || 0)) * slopeM;
+                const b = t.ticketType === 'Ivs ticket' ? 0 : (t.makeWeight ?? getMakeWeight(t.vehicleMake));
+                newPts = mx + b;
+            }
+
+            tickets[idx] = {
+                ...t,
+                status: nextStatus,
+                earnedKpiPts: Number(newPts.toFixed(2))
+            };
+
+            saveTickets();
+            renderAll();
+            showToast(`Ticket #${t.ticketNumber} marked ${nextStatus} (${newPts.toFixed(2)} pts)`, 'info');
+        }
+
+        function toggleFormCollapse() {
+            const form = document.getElementById('ticketForm');
+            const text = document.getElementById('collapseFormText');
+            const icon = document.getElementById('collapseFormIcon');
+            if (form.classList.contains('hidden')) {
+                form.classList.remove('hidden');
+                text.textContent = 'Collapse Form';
+                icon.className = 'fa-solid fa-chevron-up';
+            } else {
+                form.classList.add('hidden');
+                text.textContent = 'Expand Form';
+                icon.className = 'fa-solid fa-chevron-down';
+            }
+        }
+
+        // =========================================================================
+        // DASHBOARD STATS, FILTERING & TABLE RENDERING
+        // =========================================================================
+        function getFilteredTickets() {
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('filterStatus')?.value || 'ALL';
+            const typeFilter = document.getElementById('filterType')?.value || 'ALL';
+            const makeFilter = document.getElementById('filterMake')?.value || 'ALL';
+            const dateRange = document.getElementById('filterDateRange')?.value || 'ALL';
+
+            const now = new Date();
+            const todayStr = getLocalDateString(now);
+
+            const sevenDaysAgo = new Date();
+            sevenDaysAgo.setDate(now.getDate() - 7);
+            const weekStr = getLocalDateString(sevenDaysAgo);
+
+            const monthStartStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+            const customStart = document.getElementById('filterStartDate')?.value || '';
+            const customEnd = document.getElementById('filterEndDate')?.value || '';
+
+            return tickets.filter(t => {
+                if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+                if (typeFilter !== 'ALL' && t.ticketType !== typeFilter) return false;
+                if (makeFilter !== 'ALL' && t.vehicleMake !== makeFilter) return false;
+
+                const tDate = t.date || todayStr;
+                if (dateRange === 'TODAY' && tDate !== todayStr) return false;
+                if (dateRange === 'WEEK' && tDate < weekStr) return false;
+                if (dateRange === 'MONTH' && tDate < monthStartStr) return false;
+                if (dateRange === 'CUSTOM') {
+                    if (customStart && tDate < customStart) return false;
+                    if (customEnd && tDate > customEnd) return false;
+                }
+
+                if (query) {
+                    const haystack = [
+                        t.ticketNumber,
+                        t.vin,
+                        t.vehicleMake,
+                        t.ticketType,
+                        t.service1,
+                        t.service2,
+                        t.service3,
+                        t.service4,
+                        t.service5,
+                        t.status
+                    ].join(' ').toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+
+                return true;
+            });
+        }
+
+        function renderDashboardStats() {
+            let earnedPts = 0;
+            let totalRawPts = 0;
+            let completedCount = 0;
+            let inProcessCount = 0;
+            let inProcessPts = 0;
+            let nonBillableCount = 0;
+            let nonBillablePts = 0;
+            let scanCount = 0;
+            let ivsCount = 0;
+
+            tickets.forEach(t => {
+                const pts = parseFloat(t.earnedKpiPts) || 0;
+                totalRawPts += pts;
+
+                if (t.status === 'Completed') {
+                    completedCount++;
+                    earnedPts += pts;
+                } else if (t.status === 'InProccess') {
+                    inProcessCount++;
+                    inProcessPts += pts;
+                    earnedPts += pts;
+                } else if (t.status === 'Non Billable') {
+                    nonBillableCount++;
+                    nonBillablePts += pts;
+                }
+
+                if (t.ticketType === 'Ivs ticket') {
+                    ivsCount++;
+                } else {
+                    scanCount++;
+                }
+            });
+
+            const totalTickets = tickets.length;
+            const billableScanCount = completedCount + inProcessCount;
+            const billableRate = totalTickets > 0 ? Math.round((billableScanCount / totalTickets) * 100) : 0;
+
+            document.getElementById('statCompletedPts').textContent = earnedPts.toFixed(2);
+            document.getElementById('statTotalRawPts').textContent = `Total logged (incl. Non Billable): ${totalRawPts.toFixed(2)} pts`;
+
+            document.getElementById('statCompletedCount').textContent = completedCount;
+            document.getElementById('statCompletionRate').textContent = `${billableRate}% billable scan rate (incl. InProccess)`;
+
+            document.getElementById('statInProcessCount').textContent = inProcessCount;
+            document.getElementById('statInProcessPts').textContent = `${inProcessPts.toFixed(2)} pts (included in Earned KPI)`;
+
+            document.getElementById('statNonBillableCount').textContent = nonBillableCount;
+            document.getElementById('statNonBillablePts').textContent = `0.50 pts flat per ticket (${nonBillablePts.toFixed(2)} pts)`;
+
+            document.getElementById('statScanCount').textContent = scanCount;
+            document.getElementById('statIvsCount').textContent = ivsCount;
+            document.getElementById('statTotalTickets').textContent = `Total Records: ${totalTickets}`;
+
+            const scanPct = totalTickets > 0 ? (scanCount / totalTickets) * 100 : 50;
+            const ivsPct = totalTickets > 0 ? (ivsCount / totalTickets) * 100 : 50;
+            document.getElementById('barScanPct').style.width = `${scanPct}%`;
+            document.getElementById('barIvsPct').style.width = `${ivsPct}%`;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('ticketsTableBody');
+            const filtered = getFilteredTickets();
+
+            document.getElementById('filteredRowCount').textContent = filtered.length;
+            document.getElementById('totalRowCount').textContent = tickets.length;
+
+            const filteredEarned = filtered.reduce((sum, t) => {
+                if (t.status === 'Completed' || t.status === 'InProccess') {
+                    return sum + (parseFloat(t.earnedKpiPts) || 0);
+                }
+                return sum;
+            }, 0);
+            document.getElementById('filteredCompletedPts').textContent = filteredEarned.toFixed(2);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="12" class="py-12 px-4 text-center text-slate-500 dark:text-slate-400">
+                            <div class="flex flex-col items-center justify-center gap-2">
+                                <i class="fa-solid fa-clipboard-list text-3xl opacity-40"></i>
+                                <p class="text-sm font-medium">No KPI tickets logged yet for today.</p>
+                                <p class="text-xs opacity-75">Use the form above or click <strong>Paste Report</strong> to log your first session.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(t => {
+                const isIvs = t.ticketType === 'Ivs ticket';
+                const weightB = isIvs ? 0.0 : (t.makeWeight ?? getMakeWeight(t.vehicleMake));
+                const typeBadge = isIvs
+                    ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Ivs ticket</span>'
+                    : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20">Post/Pre scan</span>';
+
+                let statusBadge = '';
+                if (t.status === 'Completed') {
+                    statusBadge = 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25';
+                } else if (t.status === 'InProccess') {
+                    statusBadge = 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25';
+                } else {
+                    statusBadge = 'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/25';
+                }
+
+                const formatSrv = (srv, qty) => {
+                    if (!srv) return '<span class="text-slate-400 dark:text-slate-600">&mdash;</span>';
+                    return `<span class="font-medium text-slate-800 dark:text-slate-200">${escapeHtml(srv)}</span> <span class="font-mono text-xs text-slate-500">(&times;${qty || 0})</span>`;
+                };
+
+                const displayTicketNum = (t.ticketNumber || '').toUpperCase();
+                const displayVin = (t.vin || '').toUpperCase();
+
+                return `
+                    <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition">
+                        <td class="py-3 px-4 whitespace-nowrap">${typeBadge}</td>
+                        <td class="py-3 px-4 whitespace-nowrap font-mono font-semibold text-slate-900 dark:text-white">${escapeHtml(displayTicketNum)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <div class="font-medium text-slate-800 dark:text-slate-200">${escapeHtml(t.vehicleMake)}</div>
+                            <div class="text-[11px] font-mono text-slate-500">B = ${Number(weightB).toFixed(1)}</div>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <button type="button" onclick="copyVin('${escapeHtml(displayVin)}')" title="Click to copy VIN" class="inline-flex items-center gap-1.5 font-mono text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition cursor-pointer">
+                                <span>${escapeHtml(displayVin)}</span>
+                                <i class="fa-regular fa-copy text-[10px] opacity-60"></i>
+                            </button>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap text-xs">${formatSrv(t.service1, t.qty1)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap text-xs">${formatSrv(t.service2, t.qty2)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap text-xs">${formatSrv(t.service3, t.qty3)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap text-xs">${formatSrv(t.service4, t.qty4)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap text-xs">${formatSrv(t.service5, t.qty5)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <button type="button" onclick="cycleStatus('${t.id}')" title="Click to cycle status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${statusBadge} hover:opacity-80 transition cursor-pointer">
+                                <span>${escapeHtml(t.status)}</span>
+                                <i class="fa-solid fa-rotate text-[10px] opacity-60"></i>
+                            </button>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap text-right font-mono font-bold text-slate-900 dark:text-white">
+                            ${(parseFloat(t.earnedKpiPts) || 0).toFixed(2)}
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap text-right">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="editTicket('${t.id}')" title="Edit Ticket" class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-500/10 transition cursor-pointer">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="deleteTicket('${t.id}')" title="Delete Ticket" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition cursor-pointer">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function handleDateRangeChange() {
+            const val = document.getElementById('filterDateRange').value;
+            const container = document.getElementById('customDateContainer');
+            if (val === 'CUSTOM') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+            renderTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStatus').value = 'ALL';
+            document.getElementById('filterType').value = 'ALL';
+            document.getElementById('filterMake').value = 'ALL';
+            document.getElementById('filterDateRange').value = 'ALL';
+            document.getElementById('customDateContainer').classList.add('hidden');
+            renderTable();
+        }
+
+        function renderAll() {
+            renderDashboardStats();
+            renderTable();
+
+            // Toggle yesterday archive banner visibility if a midnight reset archived previous day's records
+            const archiveBanner = document.getElementById('yesterdayArchiveBanner');
+            const archiveText = document.getElementById('yesterdayArchiveText');
+            try {
+                const rawArchive = localStorage.getItem(YESTERDAY_ARCHIVE_KEY);
+                if (rawArchive) {
+                    const archive = JSON.parse(rawArchive);
+                    if (archive && Array.isArray(archive.tickets) && archive.tickets.length > 0) {
+                        archiveText.textContent = `Midnight reset complete! Yesterday (${archive.date}) had ${archive.tickets.length} ticket(s) — download a backup before it's overwritten tomorrow.`;
+                        archiveBanner.classList.remove('hidden');
+                    } else {
+                        archiveBanner.classList.add('hidden');
+                    }
+                } else {
+                    archiveBanner.classList.add('hidden');
+                }
+            } catch (e) {
+                archiveBanner.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // CLIPBOARD, SPREADSHEET COPY, CSV & JSON IMPORT / EXPORT
+        // =========================================================================
+        function copyTextFallback(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return ok;
+        }
+
+        function copyVin(vin) {
+            if (!vin) return;
+            if (copyTextFallback(vin)) {
+                showToast(`Copied VIN: ${vin}`, 'info');
+            } else {
+                showToast('Could not copy VIN to clipboard.', 'error');
+            }
+        }
+
+        function copyForSpreadsheet() {
+            if (tickets.length === 0) {
+                showToast('No recorded tickets to copy yet.', 'info');
+                return;
+            }
+
+            const headers = [
+                'Ticket Type',
+                'Ticket#',
+                'Vehicle Make',
+                'VIN',
+                'Service 1',
+                'Qty 1',
+                'Service 2',
+                'Qty 2',
+                'Service 3',
+                'Qty 3',
+                'Service 4',
+                'Qty 4',
+                'Service 5',
+                'Qty 5',
+                'Status',
+                'Earned KPI Pts'
+            ];
+
+            const rows = tickets.map(t => [
+                t.ticketType || '',
+                (t.ticketNumber || '').toUpperCase(),
+                t.vehicleMake || '',
+                (t.vin || '').toUpperCase(),
+                t.service1 || '',
+                t.qty1 ?? 0,
+                t.service2 || '',
+                t.qty2 ?? 0,
+                t.service3 || '',
+                t.qty3 ?? 0,
+                t.service4 || '',
+                t.qty4 ?? 0,
+                t.service5 || '',
+                t.qty5 ?? 0,
+                t.status || '',
+                (parseFloat(t.earnedKpiPts) || 0).toFixed(2)
+            ].map(val => String(val).replace(/[\t\r\n]+/g, ' ')).join('\t'));
+
+            const tsv = [headers.join('\t'), ...rows].join('\n');
+            if (copyTextFallback(tsv)) {
+                showToast(`Copied ${tickets.length} ticket(s) — paste directly into Google Sheets or Excel!`, 'success');
+            } else {
+                showToast('Clipboard copy failed. Try Export CSV instead.', 'error');
+            }
+        }
+
+        function escapeCSVField(val) {
+            const str = String(val ?? '');
+            if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+                return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+        }
+
+        function exportCSV() {
+            if (tickets.length === 0) {
+                showToast('No tickets available to export.', 'info');
+                return;
+            }
+
+            const headers = [
+                'Date', 'Ticket Type', 'Ticket#', 'Vehicle Make', 'Make Weight (B)',
+                'VIN', 'Service 1', 'Qty 1', 'Service 2', 'Qty 2',
+                'Service 3', 'Qty 3', 'Service 4', 'Qty 4', 'Service 5', 'Qty 5',
+                'Status', 'Earned KPI Pts'
+            ];
+
+            const rows = tickets.map(t => {
+                const isIvs = t.ticketType === 'Ivs ticket';
+                const weightB = isIvs ? 0 : (t.makeWeight ?? getMakeWeight(t.vehicleMake));
+                return [
+                    t.date || getLocalDateString(),
+                    t.ticketType,
+                    (t.ticketNumber || '').toUpperCase(),
+                    t.vehicleMake,
+                    Number(weightB).toFixed(1),
+                    (t.vin || '').toUpperCase(),
+                    t.service1 || '',
+                    t.qty1 ?? 0,
+                    t.service2 || '',
+                    t.qty2 ?? 0,
+                    t.service3 || '',
+                    t.qty3 ?? 0,
+                    t.service4 || '',
+                    t.qty4 ?? 0,
+                    t.service5 || '',
+                    t.qty5 ?? 0,
+                    t.status,
+                    (parseFloat(t.earnedKpiPts) || 0).toFixed(2)
+                ].map(escapeCSVField).join(',');
+            });
+
+            const csvContent = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ADAS_KPI_Log_${getLocalDateString()}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${tickets.length} ticket(s) to CSV.`, 'success');
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function importCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const text = e.target.result;
+                    const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+                    if (lines.length < 2) {
+                        showToast('CSV file appears empty.', 'error');
+                        return;
+                    }
+
+                    const headerCols = parseCSVLine(lines[0]).map(h => h.toLowerCase());
+                    const hasDateCol = headerCols[0] === 'date';
+                    const offset = hasDateCol ? 1 : 0;
+                    const hasWeightCol = headerCols.includes('make weight (b)');
+                    const hasFiveServices = headerCols.includes('service 4') || headerCols.includes('service 5');
+
+                    let importedCount = 0;
+                    const today = getLocalDateString();
+
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = parseCSVLine(lines[i]);
+                        if (cols.length < 6) continue;
+
+                        const ticketType = cols[offset] || 'Post/Pre scan';
+                        const ticketNumber = (cols[offset + 1] || `IMP-${i}`).toUpperCase();
+                        const vehicleMake = cols[offset + 2] || 'Other/Custom';
+                        const shift = hasWeightCol ? 1 : 0;
+
+                        const vin = (cols[offset + 3 + shift] || '').toUpperCase();
+                        const service1 = cols[offset + 4 + shift] || '';
+                        const qty1 = parseInt(cols[offset + 5 + shift], 10) || 0;
+                        const service2 = cols[offset + 6 + shift] || '';
+                        const qty2 = parseInt(cols[offset + 7 + shift], 10) || 0;
+                        const service3 = cols[offset + 8 + shift] || '';
+                        const qty3 = parseInt(cols[offset + 9 + shift], 10) || 0;
+                        const service4 = hasFiveServices ? (cols[offset + 10 + shift] || '') : '';
+                        const qty4 = hasFiveServices ? (parseInt(cols[offset + 11 + shift], 10) || 0) : 0;
+                        const service5 = hasFiveServices ? (cols[offset + 12 + shift] || '') : '';
+                        const qty5 = hasFiveServices ? (parseInt(cols[offset + 13 + shift], 10) || 0) : 0;
+                        const statusColIdx = hasFiveServices ? (offset + 14 + shift) : (offset + 10 + shift);
+                        const ptsColIdx = hasFiveServices ? (offset + 15 + shift) : (offset + 11 + shift);
+                        const status = cols[statusColIdx] || 'Completed';
+                        const earnedKpiPts = parseFloat(cols[ptsColIdx]) || 0;
+
+                        tickets.unshift({
+                            id: 'imp-' + Date.now() + '-' + i,
+                            ticketType,
+                            ticketNumber,
+                            vehicleMake,
+                            makeWeight: ticketType === 'Ivs ticket' ? 0 : getMakeWeight(vehicleMake),
+                            vin,
+                            service1,
+                            qty1,
+                            service2,
+                            qty2,
+                            service3,
+                            qty3,
+                            service4,
+                            qty4,
+                            service5,
+                            qty5,
+                            status,
+                            earnedKpiPts,
+                            date: today,
+                            isSample: false
+                        });
+                        importedCount++;
+                    }
+
+                    saveTickets();
+                    renderAll();
+                    showToast(`Imported ${importedCount} ticket(s) from CSV.`, 'success');
+                } catch (err) {
+                    showToast('Failed to parse CSV file.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function toggleBackupMenu() {
+            const menu = document.getElementById('backupMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        function exportJSON() {
+            toggleBackupMenu();
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                date: getLocalDateString(),
+                slopeM,
+                tickets
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ADAS_KPI_Backup_${getLocalDateString()}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('Downloaded JSON backup.', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const list = Array.isArray(parsed) ? parsed : (parsed.tickets || []);
+                    if (!Array.isArray(list)) {
+                        showToast('Invalid JSON backup format.', 'error');
+                        return;
+                    }
+                    const today = getLocalDateString();
+                    tickets = list.map(t => ({ ...t, date: today }));
+                    saveTickets();
+                    renderAll();
+                    showToast(`Restored ${tickets.length} ticket(s) from JSON.`, 'success');
+                } catch (err) {
+                    showToast('Could not read JSON backup file.', 'error');
+                } finally {
+                    event.target.value = '';
+                    document.getElementById('backupMenu').classList.add('hidden');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function promptClearAllData() {
+            toggleBackupMenu();
+            openConfirmModal(
+                'Reset All Today\'s Data',
+                'This will permanently clear all logged KPI tickets for today. Are you sure?',
+                () => {
+                    tickets = [];
+                    saveTickets();
+                    clearFormDraft();
+                    resetForm();
+                    renderAll();
+                    showToast('All data cleared.', 'info');
+                }
+            );
+        }
+
+        // =========================================================================
+        // MODALS, TOASTS & UTILITIES
+        // =========================================================================
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+
+            const btn = document.getElementById('confirmActionBtn');
+            btn.onclick = () => {
+                if (typeof pendingConfirmCallback === 'function') {
+                    pendingConfirmCallback();
+                }
+                closeConfirmModal();
+            };
+
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-200 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 220);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
