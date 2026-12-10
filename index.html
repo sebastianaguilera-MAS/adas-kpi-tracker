@@ -2189,6 +2189,8 @@
                 if (t.status === 'Completed') {
                     completedCount++;
                     earnedPts += pts;
+                    if (t.ticketType === 'Ivs ticket') ivsCount++;
+                    else scanCount++;
                 } else if (t.status === 'InProccess') {
                     inProcessCount++;
                     earnedPts += pts;
@@ -2197,9 +2199,6 @@
                     nonBillablePts += pts;
                     earnedPts += pts;
                 }
-
-                if (t.ticketType === 'Ivs ticket') ivsCount++;
-                else scanCount++;
             });
 
             document.getElementById('statEarnedPts').textContent = earnedPts.toFixed(2);
