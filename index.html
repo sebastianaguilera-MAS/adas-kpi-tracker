@@ -30,7 +30,7 @@
         };
     </script>
 
-    <!-- Custom CSS for MAS Theme, Fluid Scaling, and High-Contrast Legibility -->
+    <!-- Custom CSS for MAS Theme, Fluid Scaling, High-Contrast Legibility & Easter Egg Animations -->
     <style>
         :root {
             color-scheme: dark;
@@ -71,6 +71,82 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #f03e14;
         }
+
+        /* Easter Egg 2: ADAS Radar & Windshield Camera Sweep Animations */
+        @keyframes adasRadarRing {
+            0% {
+                transform: scale(0.4);
+                opacity: 0.95;
+            }
+            100% {
+                transform: scale(3.4);
+                opacity: 0;
+            }
+        }
+        @keyframes adasCameraSweep {
+            0% {
+                transform: translateX(-120%) skewX(-18deg);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.95;
+            }
+            80% {
+                opacity: 0.95;
+            }
+            100% {
+                transform: translateX(420%) skewX(-18deg);
+                opacity: 0;
+            }
+        }
+        @keyframes adasCardGlow {
+            0% {
+                box-shadow: 0 0 0 rgba(34, 211, 238, 0);
+                border-color: #4a1c1c;
+            }
+            35% {
+                box-shadow: 0 0 32px rgba(34, 211, 238, 0.55), inset 0 0 24px rgba(34, 211, 238, 0.18);
+                border-color: #22d3ee;
+            }
+            100% {
+                box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+                border-color: #4a1c1c;
+            }
+        }
+        .adas-radar-wave {
+            animation: adasRadarRing 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .adas-radar-wave-delayed {
+            animation: adasRadarRing 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.28s forwards;
+        }
+        .adas-camera-beam {
+            animation: adasCameraSweep 1.35s ease-in-out forwards;
+        }
+        .adas-card-active {
+            animation: adasCardGlow 1.8s ease-out forwards;
+        }
+
+        /* Easter Egg 5: KPI Shift Milestone Celebration Pulse */
+        @keyframes milestoneCardPulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 rgba(251, 191, 36, 0);
+                border-color: #4a1c1c;
+            }
+            30% {
+                transform: scale(1.02);
+                box-shadow: 0 0 34px rgba(251, 191, 36, 0.55), inset 0 0 20px rgba(240, 62, 20, 0.25);
+                border-color: #fbbf24;
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+                border-color: #4a1c1c;
+            }
+        }
+        .milestone-celebrate {
+            animation: milestoneCardPulse 1.6s ease-out;
+        }
     </style>
 </head>
 <body class="dark-mas-bg min-h-screen flex flex-col justify-between selection:bg-[#f03e14] selection:text-white">
@@ -81,7 +157,8 @@
             <!-- Brand Emblem & Motto -->
             <div class="flex flex-wrap items-center gap-5">
                 <div class="flex items-center gap-3">
-                    <div class="px-3.5 py-1.5 rounded-xl bg-gradient-to-br from-[#ff5520] via-[#f03e14] to-[#b82208] shadow-md shadow-[#f03e14]/30 border border-[#ff7a4d]/40 select-none">
+                    <!-- Easter Egg 1 Target: MAS Badge (7 rapid clicks triggers ECU Blue Screen) -->
+                    <div id="masLogoBadge" onclick="handleMasLogoClick()" title="Mobile Auto Solutions" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-br from-[#ff5520] via-[#f03e14] to-[#b82208] shadow-md shadow-[#f03e14]/30 border border-[#ff7a4d]/40 select-none cursor-pointer active:scale-95 transition-transform">
                         <span class="text-2xl sm:text-3xl font-black italic tracking-tighter text-white drop-shadow">MAS</span>
                     </div>
                     <div>
@@ -90,8 +167,8 @@
                     </div>
                 </div>
 
-                <!-- Inline T.R.U.E. Company Motto -->
-                <div class="hidden xl:flex items-center gap-3 px-4 py-1.5 rounded-xl bg-[#1f0c0c] border border-[#4a1c1c] text-sm">
+                <!-- Easter Egg 3 Target: Inline T.R.U.E. Company Motto (Triple-click cycles acronyms) -->
+                <div id="headerTrueMotto" onclick="handleHeaderMottoClick(event)" title="T.R.U.E. Core Values" class="hidden xl:flex items-center gap-3 px-4 py-1.5 rounded-xl bg-[#1f0c0c] border border-[#4a1c1c] text-sm select-none cursor-pointer transition-colors hover:border-[#6e2a2a]">
                     <span class="font-black tracking-widest text-[#ff5520]">T.R.U.E.</span>
                     <span class="text-[#783535]">|</span>
                     <span class="text-slate-200 font-medium"><strong class="text-[#ff5520]">T</strong>rust</span>
@@ -179,7 +256,7 @@
         <!-- KPI Summary Dashboard Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
             <!-- Earned KPI Points (Completed + InProccess) -->
-            <div class="rounded-2xl bg-[#190a0a]/95 border border-[#4a1c1c] p-5 shadow-xl">
+            <div id="earnedKpiCard" class="rounded-2xl bg-[#190a0a]/95 border border-[#4a1c1c] p-5 shadow-xl transition-all">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff6b4a]">Earned KPI Pts</span>
                     <span class="w-9 h-9 rounded-xl bg-[#f03e14]/20 border border-[#f03e14]/40 flex items-center justify-center text-[#ff5520]">
@@ -294,7 +371,7 @@
 
                     <div class="lg:col-span-2">
                         <label for="ticketNumber" class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">Ticket# *</label>
-                        <input type="text" id="ticketNumber" required oninput="forceUppercaseInput(this)" placeholder="11436693" class="w-full px-3.5 py-2.5 rounded-xl bg-[#100505] border border-[#592424] focus:border-[#ff5520] text-white font-mono font-bold text-sm outline-none">
+                        <input type="text" id="ticketNumber" required oninput="handleTicketNumberInput(this)" placeholder="11436693" class="w-full px-3.5 py-2.5 rounded-xl bg-[#100505] border border-[#592424] focus:border-[#ff5520] text-white font-mono font-bold text-sm outline-none">
                     </div>
 
                     <div class="lg:col-span-4">
@@ -513,25 +590,31 @@
             </div>
         </section>
 
-        <!-- T.R.U.E. Company Motto Card -->
-        <section class="w-full rounded-2xl bg-[#120606]/95 border border-[#4a1c1c] p-5 sm:p-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-            <div class="flex items-center gap-4">
-                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#ff5520] to-[#991b07] flex items-center justify-center shadow-lg border border-[#ff7a4d]/40 shrink-0">
-                    <svg viewBox="0 0 120 70" class="w-14 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- T.R.U.E. Company Motto Card (Easter Egg 2 Target on Car Icon) -->
+        <section id="trueMottoCard" class="relative overflow-hidden w-full rounded-2xl bg-[#120606]/95 border border-[#4a1c1c] p-5 sm:p-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+            <!-- ADAS Windshield Camera Sweep Beam Overlay (Hidden until triggered) -->
+            <div id="adasSweepBeam" class="hidden pointer-events-none absolute inset-y-0 left-0 w-36 bg-gradient-to-r from-transparent via-cyan-400/35 to-transparent border-r-2 border-cyan-300/80 z-20"></div>
+
+            <div class="flex items-center gap-4 relative z-10">
+                <div id="trueCarIconTrigger" ondblclick="triggerAdasRadarPulse()" title="Double-click to run ADAS Radar & Windshield Camera check" class="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[#ff5520] to-[#991b07] flex items-center justify-center shadow-lg border border-[#ff7a4d]/40 shrink-0 cursor-pointer select-none active:scale-95 transition-transform">
+                    <!-- Concentric Cyan Radar Waves Container -->
+                    <div id="adasRadarWaveContainer" class="pointer-events-none absolute inset-0 flex items-center justify-center"></div>
+
+                    <svg id="trueCarSvg" viewBox="0 0 120 70" class="w-14 h-9 relative z-10 transition-all duration-300" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M18 44 L28 22 C31 16 37 13 44 13 L76 13 C83 13 89 16 92 22 L102 44 L108 48 L108 58 L94 58 L92 52 L28 52 L26 58 L12 58 L12 48 Z" fill="#140707" stroke="#ffffff" stroke-width="3"/>
-                        <path d="M33 24 L87 24 L93 36 L27 36 Z" fill="#ff5520" fill-opacity="0.35"/>
+                        <path id="trueCarWindshield" d="M33 24 L87 24 L93 36 L27 36 Z" fill="#ff5520" fill-opacity="0.35"/>
                         <ellipse cx="26" cy="43" rx="6" ry="3.5" fill="#ffffff"/>
                         <ellipse cx="94" cy="43" rx="6" ry="3.5" fill="#ffffff"/>
-                        <rect x="44" y="42" width="32" height="6" rx="2" fill="#ff5520"/>
+                        <rect id="trueCarSensorBar" x="44" y="42" width="32" height="6" rx="2" fill="#ff5520"/>
                     </svg>
                 </div>
                 <div>
                     <div class="text-xl sm:text-2xl font-black tracking-[0.2em] text-white">T.R.U.E.</div>
-                    <div class="text-xs font-bold uppercase tracking-wider text-[#ff6b4a]">Mobile Auto Solutions Core Values</div>
+                    <div id="trueCardSubtitle" class="text-xs font-bold uppercase tracking-wider text-[#ff6b4a]">Mobile Auto Solutions Core Values</div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full md:w-auto">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full md:w-auto relative z-10">
                 <div class="px-4 py-2.5 rounded-xl bg-[#1c0909] border border-[#3d1717]">
                     <span class="text-xl font-black text-[#ff5520]">T</span><span class="font-bold text-white">rust</span>
                 </div>
@@ -658,11 +741,46 @@
         </div>
     </div>
 
+    <!-- Easter Egg 1: Harmless Diagnostic ECU Blue Screen Overlay -->
+    <div id="ecuBlueScreenModal" class="hidden fixed inset-0 z-[100] bg-[#003399] text-white font-mono p-6 sm:p-12 overflow-y-auto flex flex-col justify-between select-none">
+        <div class="max-w-4xl mx-auto w-full space-y-6 my-auto">
+            <div class="inline-block bg-white text-[#003399] font-black px-3 py-1 text-sm sm:text-base tracking-widest uppercase">
+                MAS-ECU DIAGNOSTIC KERNEL v4.20 &bull; CAN-BUS EXCEPTION
+            </div>
+
+            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-snug">
+                A fatal over-click exception has occurred in module <span class="text-cyan-300">ADAS_GATEWAY.SYS</span>.
+            </h2>
+
+            <p class="text-sm sm:text-base text-blue-100 leading-relaxed">
+                The MAS badge was clicked 7 times in rapid succession, causing an overflow in the Steering Angle Sensor (SAS) buffer. No KPI data or logged tickets were harmed during this diagnostic halt.
+            </p>
+
+            <div class="bg-[#002266] border border-blue-400/40 rounded-xl p-4 sm:p-5 text-xs sm:text-sm space-y-2 text-blue-100">
+                <div><strong class="text-white">STOP CODE:</strong> 0x0000ADAS_CALIBRATION_OVERFLOW</div>
+                <div><strong class="text-white">OBD-II DUMP:</strong> U0100 (LOST_COMM_WITH_TECH_FINGER) &bull; P0420 (CAFFEINE_BELOW_THRESHOLD)</div>
+                <div><strong class="text-white">MEM ADDRESS:</strong> 0x7FF8B420 &mdash; 00 4D 41 53 20 54 52 55 45 20 4B 50 49 00</div>
+            </div>
+
+            <div class="space-y-2 text-xs sm:text-sm text-blue-100">
+                <p>* Press <kbd class="px-2 py-0.5 bg-white/20 rounded text-white font-bold">ESC</kbd> on your keyboard to clear the fault code and resume diagnostics.</p>
+                <p>* Or click the ECU Module Reboot button below to cycle ignition power.</p>
+            </div>
+
+            <div class="pt-2">
+                <button type="button" onclick="dismissEcuBlueScreen()" class="px-6 py-3 rounded-xl bg-white hover:bg-cyan-200 text-[#003399] font-black text-sm sm:text-base tracking-wider uppercase shadow-xl transition cursor-pointer flex items-center gap-2.5">
+                    <i class="fa-solid fa-power-off"></i>
+                    <span>Reboot ECU Module (ESC)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
-    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="px-4 py-3 rounded-xl bg-[#190a0a] border border-[#ff5520]/60 shadow-2xl flex items-center gap-3">
-            <i id="toastIcon" class="fa-solid fa-circle-check text-[#ff5520] text-lg"></i>
-            <span id="toastMessage" class="text-sm font-bold text-white">Saved</span>
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 translate-y-24 opacity-0 transition-all duration-300 pointer-events-none max-w-md">
+        <div id="toastBox" class="px-4 py-3 rounded-xl bg-[#190a0a] border border-[#ff5520]/60 shadow-2xl flex items-center gap-3">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-[#ff5520] text-lg shrink-0"></i>
+            <span id="toastMessage" class="text-sm font-bold text-white leading-snug">Saved</span>
         </div>
     </div>
 
@@ -703,7 +821,8 @@
             DATE: 'mas_kpi_active_date_v1',
             DRAFT: 'mas_kpi_form_draft_v1',
             YESTERDAY: 'mas_kpi_yesterday_archive_v1',
-            WEEKLY: 'mas_kpi_weekly_archive_v1'
+            WEEKLY: 'mas_kpi_weekly_archive_v1',
+            MILESTONES: 'mas_kpi_celebrated_milestones_v1'
         };
 
         let tickets = [];
@@ -712,6 +831,353 @@
         let currentModalSheetRows = [];
         let currentModalSheetLabel = 'Workweek_Mon_Sat';
         let toastTimer = null;
+
+        // =========================================================================
+        // EASTER EGGS STATE & WEB AUDIO SYNTHESIZER
+        // =========================================================================
+        let masLogoClickCount = 0;
+        let masLogoClickTimer = null;
+
+        let mottoClickCount = 0;
+        let mottoClickTimer = null;
+        let currentMottoIndex = 0;
+
+        const TRUE_MOTTO_VARIANTS = [
+            {
+                label: 'Official Motto',
+                words: [
+                    ['T', 'rust'],
+                    ['R', 'esponsibility'],
+                    ['U', 'ncompromising Standards'],
+                    ['E', 'thics']
+                ]
+            },
+            {
+                label: 'Shop Edition #1',
+                words: [
+                    ['T', 'echnicians'],
+                    ['R', 'elying'],
+                    ['U', 'pon'],
+                    ['E', 'spresso']
+                ]
+            },
+            {
+                label: 'ADAS Edition #2',
+                words: [
+                    ['T', 'otal'],
+                    ['R', 'adar &'],
+                    ['U', 'ltrasonic'],
+                    ['E', 'xcellence']
+                ]
+            },
+            {
+                label: 'Diagnostic Edition #3',
+                words: [
+                    ['T', 'orque,'],
+                    ['R', 'eset,'],
+                    ['U', 'nplug,'],
+                    ['E', 'ducate']
+                ]
+            },
+            {
+                label: 'Bay Humor #4',
+                words: [
+                    ['T', 'roubleshooting'],
+                    ['R', 'andom'],
+                    ['U', 'nexplained'],
+                    ['E', 'rrors']
+                ]
+            }
+        ];
+
+        const SECRET_OBD_CODES = {
+            'P0420': 'DTC P0420: Catalyst System Efficiency Below Threshold — Have you tried clearing it and hoping it doesn\'t come back?',
+            'P0300': 'DTC P0300: Random/Multiple Cylinder Misfire — Check coil packs, spark plugs, and technician caffeine levels!',
+            'U0100': 'DTC U0100: Lost Communication With ECM/PCM — Did someone unplug the gateway module again?!',
+            'B1000': 'DTC B1000: ECU Malfunction — Percussive maintenance is NOT factory-approved!',
+            'C1234': 'DTC C1234: Wheel Speed Sensor Signal Fault — Sensor looks fine, must be a bad alignment!'
+        };
+        let lastTriggeredObdCode = '';
+
+        // Shared Web Audio API helper (zero external sound URLs)
+        function getAudioContext() {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!window._masAudioCtx) {
+                window._masAudioCtx = new AudioCtx();
+            }
+            if (window._masAudioCtx.state === 'suspended') {
+                window._masAudioCtx.resume().catch(() => {});
+            }
+            return window._masAudioCtx;
+        }
+
+        function playCelebratoryChime() {
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 -> E5 -> G5 -> C6
+                const now = ctx.currentTime;
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+                    gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.09 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.36);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.09);
+                    osc.stop(now + idx * 0.09 + 0.38);
+                });
+            } catch {
+                // Ignore audio block if autoplay restricted
+            }
+        }
+
+        function playAdasRadarSweepSound() {
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(1180, now + 0.55);
+                osc.frequency.exponentialRampToValueAtTime(620, now + 0.95);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.12, now + 0.08);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 1.05);
+            } catch {
+                // Ignore audio block
+            }
+        }
+
+        function playEcuFaultTone() {
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(165, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.32);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.36);
+            } catch {
+                // Ignore audio block
+            }
+        }
+
+        // Easter Egg 1: MAS Logo Over-Click ECU Blue Screen
+        function handleMasLogoClick() {
+            masLogoClickCount++;
+            clearTimeout(masLogoClickTimer);
+            masLogoClickTimer = setTimeout(() => {
+                masLogoClickCount = 0;
+            }, 1800);
+
+            if (masLogoClickCount === 5) {
+                showToast('⚠️ ECU OVERLOAD WARNING: 2 more rapid clicks will trigger diagnostic kernel panic!', 'warning');
+            } else if (masLogoClickCount >= 7) {
+                masLogoClickCount = 0;
+                clearTimeout(masLogoClickTimer);
+                playEcuFaultTone();
+                document.getElementById('ecuBlueScreenModal').classList.remove('hidden');
+            }
+        }
+
+        function dismissEcuBlueScreen() {
+            masLogoClickCount = 0;
+            document.getElementById('ecuBlueScreenModal').classList.add('hidden');
+            showToast('ECU Module Rebooted — All Systems Nominal', 'info');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const bsod = document.getElementById('ecuBlueScreenModal');
+                if (bsod && !bsod.classList.contains('hidden')) {
+                    dismissEcuBlueScreen();
+                }
+            }
+        });
+
+        // Easter Egg 2: Double-Click Car Icon in Bottom T.R.U.E. Card
+        function triggerAdasRadarPulse() {
+            const card = document.getElementById('trueMottoCard');
+            const beam = document.getElementById('adasSweepBeam');
+            const waveContainer = document.getElementById('adasRadarWaveContainer');
+            const windshield = document.getElementById('trueCarWindshield');
+            const sensorBar = document.getElementById('trueCarSensorBar');
+            const subtitle = document.getElementById('trueCardSubtitle');
+
+            playAdasRadarSweepSound();
+
+            // Trigger card cyan border glow
+            card.classList.remove('adas-card-active');
+            void card.offsetWidth;
+            card.classList.add('adas-card-active');
+
+            // Trigger sweeping cyan windshield camera beam
+            beam.classList.remove('hidden', 'adas-camera-beam');
+            void beam.offsetWidth;
+            beam.classList.add('adas-camera-beam');
+
+            // Trigger concentric cyan radar rings
+            waveContainer.innerHTML = `
+                <span class="absolute w-14 h-14 rounded-full border-2 border-cyan-300 adas-radar-wave"></span>
+                <span class="absolute w-14 h-14 rounded-full border-2 border-cyan-400 adas-radar-wave-delayed"></span>
+            `;
+
+            // Highlight windshield & front bumper radar bar in cyan
+            if (windshield) {
+                windshield.setAttribute('fill', '#22d3ee');
+                windshield.setAttribute('fill-opacity', '0.7');
+            }
+            if (sensorBar) {
+                sensorBar.setAttribute('fill', '#22d3ee');
+            }
+            if (subtitle) {
+                subtitle.textContent = 'ADAS RADAR & WINDSHIELD CAMERA CALIBRATED';
+                subtitle.classList.remove('text-[#ff6b4a]');
+                subtitle.classList.add('text-cyan-300');
+            }
+
+            showToast('📡 ADAS Radar & Windshield Camera Sweep: All Targets Aligned!', 'cyan');
+
+            clearTimeout(window._adasResetTimer);
+            window._adasResetTimer = setTimeout(() => {
+                beam.classList.add('hidden');
+                beam.classList.remove('adas-camera-beam');
+                waveContainer.innerHTML = '';
+                if (windshield) {
+                    windshield.setAttribute('fill', '#ff5520');
+                    windshield.setAttribute('fill-opacity', '0.35');
+                }
+                if (sensorBar) {
+                    sensorBar.setAttribute('fill', '#ff5520');
+                }
+                if (subtitle) {
+                    subtitle.textContent = 'Mobile Auto Solutions Core Values';
+                    subtitle.classList.remove('text-cyan-300');
+                    subtitle.classList.add('text-[#ff6b4a]');
+                }
+            }, 1850);
+        }
+
+        // Easter Egg 3: Triple-Click T.R.U.E. Motto in Header
+        function handleHeaderMottoClick(event) {
+            mottoClickCount++;
+            clearTimeout(mottoClickTimer);
+            mottoClickTimer = setTimeout(() => {
+                mottoClickCount = 0;
+            }, 650);
+
+            if (mottoClickCount >= 3 || (event && event.detail === 3)) {
+                mottoClickCount = 0;
+                clearTimeout(mottoClickTimer);
+                currentMottoIndex = (currentMottoIndex + 1) % TRUE_MOTTO_VARIANTS.length;
+                const variant = TRUE_MOTTO_VARIANTS[currentMottoIndex];
+                const mottoEl = document.getElementById('headerTrueMotto');
+                if (mottoEl) {
+                    const partsHtml = variant.words.map(([letter, rest]) =>
+                        `<span class="text-slate-200 font-medium"><strong class="text-[#ff5520]">${letter}</strong>${escapeHtml(rest)}</span>`
+                    ).join('<span class="text-[#783535]">&bull;</span>');
+
+                    mottoEl.innerHTML = `
+                        <span class="font-black tracking-widest text-[#ff5520]">T.R.U.E.</span>
+                        <span class="text-[#783535]">|</span>
+                        ${partsHtml}
+                    `;
+                }
+                showToast(`T.R.U.E. Motto (${variant.label}): ${variant.words.map(w => w[0] + w[1]).join(' • ')}`, 'info');
+            }
+        }
+
+        // Easter Egg 4: Secret OBD-II Diagnostic Trouble Codes in Ticket#
+        function handleTicketNumberInput(el) {
+            forceUppercaseInput(el);
+            const val = el.value.trim().toUpperCase();
+            if (SECRET_OBD_CODES[val]) {
+                if (lastTriggeredObdCode !== val) {
+                    lastTriggeredObdCode = val;
+                    showToast(SECRET_OBD_CODES[val], 'warning', 5200);
+                }
+            } else {
+                lastTriggeredObdCode = '';
+            }
+        }
+
+        // Easter Egg 5: KPI Shift Milestones (10, 20, 30, 40+ pts)
+        function getCelebratedMilestones(todayKey) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.MILESTONES);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && parsed.date === todayKey && Array.isArray(parsed.levels))
+                    ? parsed.levels
+                    : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveCelebratedMilestones(todayKey, levels) {
+            localStorage.setItem(STORAGE_KEYS.MILESTONES, JSON.stringify({
+                date: todayKey,
+                levels
+            }));
+        }
+
+        function checkKpiShiftMilestones(currentEarnedPts, triggerCelebration = false) {
+            const todayKey = getLocalDateString(0);
+            const currentTier = Math.floor(currentEarnedPts / 10) * 10;
+            const celebrated = getCelebratedMilestones(todayKey);
+
+            // If points dropped below previously celebrated tiers (e.g., ticket deleted), prune higher tiers
+            const pruned = celebrated.filter(lvl => lvl <= currentTier);
+            if (pruned.length !== celebrated.length) {
+                saveCelebratedMilestones(todayKey, pruned);
+            }
+
+            if (currentTier < 10) return false;
+
+            const uncelebratedTiers = [];
+            for (let lvl = 10; lvl <= currentTier; lvl += 10) {
+                if (!pruned.includes(lvl)) {
+                    uncelebratedTiers.push(lvl);
+                }
+            }
+
+            if (uncelebratedTiers.length > 0) {
+                const updated = [...pruned, ...uncelebratedTiers];
+                saveCelebratedMilestones(todayKey, updated);
+
+                if (triggerCelebration) {
+                    const highestNewMilestone = Math.max(...uncelebratedTiers);
+                    playCelebratoryChime();
+                    const kpiCard = document.getElementById('earnedKpiCard');
+                    if (kpiCard) {
+                        kpiCard.classList.remove('milestone-celebrate');
+                        void kpiCard.offsetWidth;
+                        kpiCard.classList.add('milestone-celebrate');
+                    }
+                    showToast(`🏆 SHIFT MILESTONE UNLOCKED: ${highestNewMilestone}+ KPI Points! Crushing it on the ADAS bay!`, 'milestone', 4800);
+                    return true;
+                }
+            }
+            return false;
+        }
 
         // Date & Rolling Workweek Helpers
         function getLocalDateString(offsetDays = 0) {
@@ -735,6 +1201,14 @@
                 day: 'numeric',
                 year: 'numeric'
             });
+        }
+
+        function formatShortDropdownDate(dateStr) {
+            const dt = parseLocalDate(dateStr);
+            const weekday = dt.toLocaleDateString('en-US', { weekday: 'short' });
+            const month = dt.toLocaleDateString('en-US', { month: 'short' });
+            const day = dt.getDate();
+            return `${weekday} ${month}-${day}`;
         }
 
         function loadWeeklyArchive() {
@@ -881,7 +1355,6 @@
                 const dayOfWeek = dt.getDay();
                 if (dayOfWeek === 0) continue; // Exclude Sunday
 
-                const dayName = dt.toLocaleDateString('en-US', { weekday: 'short' });
                 const dayTickets = Array.isArray(archive[dateKey]) ? archive[dateKey] : [];
                 const count = dayTickets.length;
                 const earnedSum = dayTickets.reduce((sum, t) => {
@@ -892,16 +1365,13 @@
                 weekTotalPts += earnedSum;
                 weekTotalTickets += count;
 
-                const dayBadge = dayOfWeek === 6
-                    ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold uppercase">Sat</span>`
-                    : `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold uppercase">${dayName}</span>`;
+                const dayLabel = i === 0 ? 'Today' : formatShortDropdownDate(dateKey);
 
                 rowsHtml.push(`
                     <div class="px-4 py-3 hover:bg-[#220d0d] transition flex items-center justify-between gap-2">
                         <div>
                             <div class="text-sm font-bold text-white flex items-center gap-2">
-                                ${dayBadge}
-                                <span>${i === 0 ? 'Today' : (i === 1 ? 'Yesterday' : dateKey)}</span>
+                                <span>${dayLabel}</span>
                                 ${i === 0 ? '<span class="px-1.5 py-0.5 rounded bg-[#f03e14]/25 text-[#ff846b] text-[10px] font-extrabold uppercase">Live</span>' : ''}
                             </div>
                             <div class="text-xs text-slate-300 font-mono mt-0.5">
@@ -909,13 +1379,13 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="openWeeklySheetModal('${dateKey}')" ${count === 0 ? 'disabled' : ''} title="View ${dateKey} spreadsheet" class="px-2 py-1.5 rounded-lg bg-[#240e0e] hover:bg-[#381616] disabled:opacity-35 disabled:pointer-events-none text-slate-200 border border-[#592424] text-xs font-bold transition cursor-pointer">
+                            <button type="button" onclick="openWeeklySheetModal('${dateKey}')" ${count === 0 ? 'disabled' : ''} title="View ${dayLabel} spreadsheet" class="px-2 py-1.5 rounded-lg bg-[#240e0e] hover:bg-[#381616] disabled:opacity-35 disabled:pointer-events-none text-slate-200 border border-[#592424] text-xs font-bold transition cursor-pointer">
                                 <i class="fa-solid fa-eye"></i>
                             </button>
-                            <button type="button" onclick="copyDayForSpreadsheet('${dateKey}')" ${count === 0 ? 'disabled' : ''} title="Copy ${dateKey} for Sheets/Excel" class="px-2.5 py-1.5 rounded-lg bg-[#240e0e] hover:bg-[#381616] disabled:opacity-35 disabled:pointer-events-none text-slate-100 border border-[#592424] text-xs font-bold transition cursor-pointer">
+                            <button type="button" onclick="copyDayForSpreadsheet('${dateKey}')" ${count === 0 ? 'disabled' : ''} title="Copy ${dayLabel} for Sheets/Excel" class="px-2.5 py-1.5 rounded-lg bg-[#240e0e] hover:bg-[#381616] disabled:opacity-35 disabled:pointer-events-none text-slate-100 border border-[#592424] text-xs font-bold transition cursor-pointer">
                                 <i class="fa-solid fa-table text-[#ff6b4a] mr-1"></i>Copy
                             </button>
-                            <button type="button" onclick="exportDayCSV('${dateKey}')" ${count === 0 ? 'disabled' : ''} title="Download ${dateKey} CSV" class="px-2 py-1.5 rounded-lg bg-[#240e0e] hover:bg-[#381616] disabled:opacity-35 disabled:pointer-events-none text-slate-100 border border-[#592424] text-xs font-bold transition cursor-pointer">
+                            <button type="button" onclick="exportDayCSV('${dateKey}')" ${count === 0 ? 'disabled' : ''} title="Download ${dayLabel} CSV" class="px-2 py-1.5 rounded-lg bg-[#240e0e] hover:bg-[#381616] disabled:opacity-35 disabled:pointer-events-none text-slate-100 border border-[#592424] text-xs font-bold transition cursor-pointer">
                                 <i class="fa-solid fa-file-csv text-emerald-400"></i>
                             </button>
                         </div>
@@ -1009,7 +1479,7 @@
             const storedDate = localStorage.getItem(STORAGE_KEYS.DATE);
 
             const dateTextEl = document.getElementById('shiftDateText');
-            if (dateTextEl) dateTextEl.textContent = today;
+            if (dateTextEl) dateTextEl.textContent = 'Today';
 
             if (storedDate && storedDate !== today) {
                 try {
@@ -1035,7 +1505,7 @@
                 if (isLiveTick) {
                     resetForm(true);
                     renderTable();
-                    updateDashboard();
+                    updateDashboard(false);
                     showToast('Midnight rollover: Started clean log for ' + today, 'info');
                 }
             } else if (!storedDate) {
@@ -1444,17 +1914,23 @@
             if (editingId) {
                 const idx = tickets.findIndex(t => t.id === editingId);
                 if (idx !== -1) tickets[idx] = ticketData;
-                showToast(`Updated Ticket #${ticketNumber}`);
             } else {
                 tickets.push(ticketData);
-                showToast(`Added Ticket #${ticketNumber} (${ticketData.earnedPts.toFixed(2)} pts)`);
             }
 
             saveTickets();
             localStorage.removeItem(STORAGE_KEYS.DRAFT);
             resetForm(true);
             renderTable();
-            updateDashboard();
+            const celebratedMilestone = updateDashboard(true);
+
+            if (!celebratedMilestone) {
+                if (editingId) {
+                    showToast(`Updated Ticket #${ticketNumber}`);
+                } else {
+                    showToast(`Added Ticket #${ticketNumber} (${ticketData.earnedPts.toFixed(2)} pts)`);
+                }
+            }
         }
 
         function resetForm(skipToast = false) {
@@ -1468,6 +1944,7 @@
             document.getElementById('earnedPtsInput').readOnly = true;
             document.getElementById('vinCounter').textContent = '0/17';
             document.getElementById('vinCounter').className = 'text-xs font-mono font-bold text-slate-400';
+            lastTriggeredObdCode = '';
 
             for (let i = 1; i <= 5; i++) {
                 document.getElementById(`service${i}`).value = '';
@@ -1543,8 +2020,10 @@
 
             saveTickets();
             renderTable();
-            updateDashboard();
-            showToast(`Ticket #${t.ticketNumber} \u2192 ${nextStatus}`);
+            const celebratedMilestone = updateDashboard(true);
+            if (!celebratedMilestone) {
+                showToast(`Ticket #${t.ticketNumber} \u2192 ${nextStatus}`);
+            }
         }
 
         function deleteTicket(id) {
@@ -1557,7 +2036,7 @@
                     tickets = tickets.filter(item => item.id !== id);
                     saveTickets();
                     renderTable();
-                    updateDashboard();
+                    updateDashboard(false);
                     showToast(`Deleted Ticket #${t.ticketNumber}`);
                 }
             );
@@ -1575,14 +2054,14 @@
                     tickets = [];
                     saveTickets();
                     renderTable();
-                    updateDashboard();
+                    updateDashboard(false);
                     showToast('Cleared today\'s log');
                 }
             );
         }
 
-        // Update Top KPI Dashboard Cards
-        function updateDashboard() {
+        // Update Top KPI Dashboard Cards & Check Shift Milestones
+        function updateDashboard(allowMilestoneCelebration = false) {
             let earnedPts = 0;
             let completedCount = 0;
             let inProcessCount = 0;
@@ -1620,6 +2099,8 @@
             const scanPct = total > 0 ? Math.round((scanCount / total) * 100) : 50;
             document.getElementById('splitBarScan').style.width = `${scanPct}%`;
             document.getElementById('splitBarIvs').style.width = `${100 - scanPct}%`;
+
+            return checkKpiShiftMilestones(earnedPts, allowMilestoneCelebration);
         }
 
         // Render Full-Width Tickets Table
@@ -1806,7 +2287,9 @@
 
             const sessionMatch = rawText.match(/Session:\s*([A-Z0-9-]+)/i);
             if (sessionMatch) {
-                document.getElementById('ticketNumber').value = sessionMatch[1].trim().toUpperCase();
+                const tktEl = document.getElementById('ticketNumber');
+                tktEl.value = sessionMatch[1].trim().toUpperCase();
+                handleTicketNumberInput(tktEl);
             }
 
             const serviceLineMatch = rawText.match(/Service:\s*(.+)/i);
@@ -2124,24 +2607,41 @@
             }).join('');
         }
 
-        // Toast Notification
-        function showToast(message, type = 'success') {
+        // Toast Notification (Supports Standard, Info, Error, Warning, Cyan ADAS & Gold Milestone)
+        function showToast(message, type = 'success', duration = 3200) {
             const toast = document.getElementById('toastNotification');
+            const box = document.getElementById('toastBox');
             const msgEl = document.getElementById('toastMessage');
             const iconEl = document.getElementById('toastIcon');
 
             msgEl.textContent = message;
-            iconEl.className = type === 'error'
-                ? 'fa-solid fa-circle-exclamation text-rose-400 text-lg'
-                : (type === 'info'
-                    ? 'fa-solid fa-circle-info text-sky-400 text-lg'
-                    : 'fa-solid fa-circle-check text-[#ff5520] text-lg');
+
+            box.className = 'px-4 py-3 rounded-xl bg-[#190a0a] shadow-2xl flex items-center gap-3 border ';
+            if (type === 'error') {
+                box.className += 'border-rose-500/70';
+                iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400 text-lg shrink-0';
+            } else if (type === 'warning') {
+                box.className += 'border-amber-400/80';
+                iconEl.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-lg shrink-0';
+            } else if (type === 'cyan') {
+                box.className += 'border-cyan-400/80';
+                iconEl.className = 'fa-solid fa-satellite-dish text-cyan-300 text-lg shrink-0';
+            } else if (type === 'milestone') {
+                box.className += 'border-amber-300 bg-gradient-to-r from-[#240e0e] to-[#2e1608]';
+                iconEl.className = 'fa-solid fa-trophy text-amber-300 text-lg shrink-0';
+            } else if (type === 'info') {
+                box.className += 'border-sky-400/70';
+                iconEl.className = 'fa-solid fa-circle-info text-sky-400 text-lg shrink-0';
+            } else {
+                box.className += 'border-[#ff5520]/60';
+                iconEl.className = 'fa-solid fa-circle-check text-[#ff5520] text-lg shrink-0';
+            }
 
             toast.classList.remove('translate-y-24', 'opacity-0');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 toast.classList.add('translate-y-24', 'opacity-0');
-            }, 3200);
+            }, duration);
         }
 
         function escapeHtml(str) {
@@ -2159,7 +2659,7 @@
                 checkMidnightRollover(false);
                 loadTickets();
                 renderTable();
-                updateDashboard();
+                updateDashboard(false);
                 renderWeeklyDropdownList();
             }
         });
@@ -2183,7 +2683,7 @@
             restoreDraft();
             recalculateKPI();
             renderTable();
-            updateDashboard();
+            updateDashboard(false);
             renderWeeklyDropdownList();
 
             if (navigator.storage && navigator.storage.persist) {
