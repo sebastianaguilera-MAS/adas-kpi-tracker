@@ -255,7 +255,7 @@
 
         <!-- KPI Summary Dashboard Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
-            <!-- Earned KPI Points (Completed + InProccess) -->
+            <!-- Earned KPI Points (Completed + InProccess + Non Billable) -->
             <div id="earnedKpiCard" class="rounded-2xl bg-[#190a0a]/95 border border-[#4a1c1c] p-5 shadow-xl transition-all">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff6b4a]">Earned KPI Pts</span>
@@ -264,7 +264,7 @@
                     </span>
                 </div>
                 <div id="statEarnedPts" class="mt-2 text-3xl sm:text-4xl font-black text-white font-mono">0.00</div>
-                <p class="mt-1.5 text-xs text-slate-300">Includes <strong class="text-emerald-400">Completed</strong> &amp; <strong class="text-sky-400">InProccess</strong> scans</p>
+                <p class="mt-1.5 text-xs text-slate-300">Includes <strong class="text-emerald-400">Completed</strong>, <strong class="text-sky-400">InProccess</strong> &amp; <strong class="text-amber-400">Non Billable</strong></p>
             </div>
 
             <!-- Completed & InProccess Count -->
@@ -305,13 +305,15 @@
                         <i class="fa-solid fa-chart-pie"></i>
                     </span>
                 </div>
-                <div class="mt-2 flex items-baseline justify-between text-sm font-bold">
-                    <span class="text-white">Post/Pre: <span id="statScanCount" class="font-mono text-lg text-[#ff6b4a]">0</span></span>
-                    <span class="text-white">IVS: <span id="statIvsCount" class="font-mono text-lg text-purple-300">0</span></span>
+                <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs sm:text-sm font-bold">
+                    <span class="text-white">Post/Pre: <span id="statScanCount" class="font-mono text-base sm:text-lg text-[#ff6b4a]">0</span></span>
+                    <span class="text-white">IVS: <span id="statIvsCount" class="font-mono text-base sm:text-lg text-purple-300">0</span></span>
+                    <span class="text-white">InProccess: <span id="statSplitInProcessCount" class="font-mono text-base sm:text-lg text-sky-300">0</span></span>
                 </div>
                 <div class="mt-2.5 w-full h-2.5 rounded-full bg-[#2e1212] overflow-hidden flex">
-                    <div id="splitBarScan" class="bg-[#f03e14] h-full transition-all duration-300" style="width: 50%"></div>
-                    <div id="splitBarIvs" class="bg-purple-500 h-full transition-all duration-300" style="width: 50%"></div>
+                    <div id="splitBarScan" class="bg-[#f03e14] h-full transition-all duration-300" style="width: 34%"></div>
+                    <div id="splitBarIvs" class="bg-purple-500 h-full transition-all duration-300" style="width: 33%"></div>
+                    <div id="splitBarInProcess" class="bg-sky-400 h-full transition-all duration-300" style="width: 33%"></div>
                 </div>
                 <p class="mt-1.5 text-xs text-slate-300">IVS tickets use <strong class="text-purple-300">B = 0.0</strong> make weight</p>
             </div>
@@ -897,6 +899,13 @@
             'B1000': 'DTC B1000: ECU Malfunction — Percussive maintenance is NOT factory-approved!',
             'C1234': 'DTC C1234: Wheel Speed Sensor Signal Fault — Sensor looks fine, must be a bad alignment!'
         };
+
+        const SECRET_TICKET_CODES = {
+            '007': 'HUD // Q-BRANCH DIAGNOSTICS: Aston Martin ejector seat & concealed rocket launcher calibration complete. License to scan!',
+            '404': 'HUD // DTC U0100: Lost Communication with ECM/PCM — Ticket not found on CAN-Bus!',
+            '1985': 'HUD // TEMPORAL ADAS ALERT: Flux Capacitor calibration required at 88 MPH (1.21 Gigawatts on Pin 16).',
+            'DEJAVU': 'HUD // MATRIX GLITCH DETECTED: Didn\'t we just run a Post-Scan on this exact VIN two minutes ago?!'
+        };
         let lastTriggeredObdCode = '';
 
         // Shared Web Audio API helper (zero external sound URLs)
@@ -1101,11 +1110,11 @@
                         ${partsHtml}
                     `;
                 }
-                showToast(`T.R.U.E. Motto (${variant.label}): ${variant.words.map(w => w[0] + w[1]).join(' • ')}`, 'info');
+                showToast(`T.R.U.E. (${variant.label}): ${variant.words.map(w => w.join('')).join(' • ')}`, 'info', 3600);
             }
         }
 
-        // Easter Egg 4: Secret OBD-II Diagnostic Trouble Codes in Ticket#
+        // Easter Egg 4: Secret OBD-II & Secret Ticket# Codes in Ticket#
         function handleTicketNumberInput(el) {
             forceUppercaseInput(el);
             const val = el.value.trim().toUpperCase();
@@ -1113,6 +1122,11 @@
                 if (lastTriggeredObdCode !== val) {
                     lastTriggeredObdCode = val;
                     showToast(SECRET_OBD_CODES[val], 'warning', 5200);
+                }
+            } else if (SECRET_TICKET_CODES[val]) {
+                if (lastTriggeredObdCode !== val) {
+                    lastTriggeredObdCode = val;
+                    showToast(SECRET_TICKET_CODES[val], 'hud', 5200);
                 }
             } else {
                 lastTriggeredObdCode = '';
@@ -1359,7 +1373,7 @@
                 const count = dayTickets.length;
                 const earnedSum = dayTickets.reduce((sum, t) => {
                     const pts = parseFloat(t.earnedPts) || 0;
-                    return (t.status === 'Completed' || t.status === 'InProccess') ? sum + pts : sum;
+                    return (t.status === 'Completed' || t.status === 'InProccess' || t.status === 'Non Billable') ? sum + pts : sum;
                 }, 0);
 
                 weekTotalPts += earnedSum;
@@ -1418,7 +1432,7 @@
             currentModalSheetRows = rows;
             const totalPts = rows.reduce((sum, t) => {
                 const pts = parseFloat(t.earnedPts) || 0;
-                return (t.status === 'Completed' || t.status === 'InProccess') ? sum + pts : sum;
+                return (t.status === 'Completed' || t.status === 'InProccess' || t.status === 'Non Billable') ? sum + pts : sum;
             }, 0);
             document.getElementById('weeklyModalSubtitle').textContent = `${rows.length} session(s) | ${totalPts.toFixed(2)} Earned KPI Pts`;
 
@@ -2081,6 +2095,7 @@
                 } else if (t.status === 'Non Billable') {
                     nonBillableCount++;
                     nonBillablePts += pts;
+                    earnedPts += pts;
                 }
 
                 if (t.ticketType === 'Ivs ticket') ivsCount++;
@@ -2094,11 +2109,21 @@
             document.getElementById('statNonBillablePts').textContent = `(${nonBillablePts.toFixed(2)} pts)`;
             document.getElementById('statScanCount').textContent = scanCount;
             document.getElementById('statIvsCount').textContent = ivsCount;
+            document.getElementById('statSplitInProcessCount').textContent = inProcessCount;
 
-            const total = scanCount + ivsCount;
-            const scanPct = total > 0 ? Math.round((scanCount / total) * 100) : 50;
-            document.getElementById('splitBarScan').style.width = `${scanPct}%`;
-            document.getElementById('splitBarIvs').style.width = `${100 - scanPct}%`;
+            const total = scanCount + ivsCount + inProcessCount;
+            if (total > 0) {
+                const scanPct = (scanCount / total) * 100;
+                const ivsPct = (ivsCount / total) * 100;
+                const inProcessPct = 100 - scanPct - ivsPct;
+                document.getElementById('splitBarScan').style.width = `${scanPct.toFixed(1)}%`;
+                document.getElementById('splitBarIvs').style.width = `${ivsPct.toFixed(1)}%`;
+                document.getElementById('splitBarInProcess').style.width = `${Math.max(0, inProcessPct).toFixed(1)}%`;
+            } else {
+                document.getElementById('splitBarScan').style.width = '34%';
+                document.getElementById('splitBarIvs').style.width = '33%';
+                document.getElementById('splitBarInProcess').style.width = '33%';
+            }
 
             return checkKpiShiftMilestones(earnedPts, allowMilestoneCelebration);
         }
@@ -2142,7 +2167,7 @@
 
             tbody.innerHTML = filtered.map((t, index) => {
                 const pts = parseFloat(t.earnedPts) || 0;
-                if (t.status === 'Completed' || t.status === 'InProccess') {
+                if (t.status === 'Completed' || t.status === 'InProccess' || t.status === 'Non Billable') {
                     filteredEarnedSum += pts;
                 }
 
@@ -2494,7 +2519,7 @@
             sourceTickets.forEach(t => {
                 const earned = parseFloat(t.earnedPts) || 0;
                 if (t.status === 'Non Billable') {
-                    addPts('Non Billable (0.50 ea)', earned);
+                    addPts('Non Billable (0.50 ea)', earned > 0 ? earned : 0.50);
                     return;
                 }
                 if (t.status !== 'Completed' && t.status !== 'InProccess') return;
@@ -2626,6 +2651,9 @@
             } else if (type === 'cyan') {
                 box.className += 'border-cyan-400/80';
                 iconEl.className = 'fa-solid fa-satellite-dish text-cyan-300 text-lg shrink-0';
+            } else if (type === 'hud') {
+                box.className += 'border-emerald-400/90 bg-gradient-to-r from-[#071912] to-[#0f291e] font-mono';
+                iconEl.className = 'fa-solid fa-microchip text-emerald-300 text-lg shrink-0';
             } else if (type === 'milestone') {
                 box.className += 'border-amber-300 bg-gradient-to-r from-[#240e0e] to-[#2e1608]';
                 iconEl.className = 'fa-solid fa-trophy text-amber-300 text-lg shrink-0';
