@@ -318,15 +318,17 @@
                         <i class="fa-solid fa-chart-pie"></i>
                     </span>
                 </div>
-                <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs sm:text-sm font-bold">
+                <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:text-sm font-bold">
                     <span class="text-white">Post/Pre: <span id="statScanCount" class="font-mono text-base sm:text-lg text-[#ff6b4a]">0</span></span>
                     <span class="text-white">IVS: <span id="statIvsCount" class="font-mono text-base sm:text-lg text-purple-300">0</span></span>
                     <span class="text-white">InProccess: <span id="statSplitInProcessCount" class="font-mono text-base sm:text-lg text-sky-300">0</span></span>
+                    <span class="text-white">Non Billable: <span id="statSplitNonBillableCount" class="font-mono text-base sm:text-lg text-amber-300">0</span></span>
                 </div>
                 <div class="mt-2.5 w-full h-2.5 rounded-full bg-[#2e1212] overflow-hidden flex">
-                    <div id="splitBarScan" class="bg-[#f03e14] h-full transition-all duration-300" style="width: 34%"></div>
-                    <div id="splitBarIvs" class="bg-purple-500 h-full transition-all duration-300" style="width: 33%"></div>
-                    <div id="splitBarInProcess" class="bg-sky-400 h-full transition-all duration-300" style="width: 33%"></div>
+                    <div id="splitBarScan" class="bg-[#f03e14] h-full transition-all duration-300" style="width: 25%"></div>
+                    <div id="splitBarIvs" class="bg-purple-500 h-full transition-all duration-300" style="width: 25%"></div>
+                    <div id="splitBarInProcess" class="bg-sky-400 h-full transition-all duration-300" style="width: 25%"></div>
+                    <div id="splitBarNonBillable" class="bg-amber-400 h-full transition-all duration-300" style="width: 25%"></div>
                 </div>
                 <p class="mt-1.5 text-xs text-slate-300">IVS tickets use <strong class="text-purple-300">B = 0.0</strong> make weight</p>
             </div>
@@ -735,12 +737,32 @@
                     </h3>
                     <p id="pieChartSubtitle" class="text-xs text-slate-300 mt-0.5">Distribution of Scan Weight (B) vs. ADAS &amp; Diagnostic Services</p>
                 </div>
-                <div class="flex items-center gap-2.5">
-                    <select id="pieChartScope" onchange="renderKpiPieChart()" class="px-3 py-1.5 rounded-xl bg-[#120707] border border-[#592424] text-white text-xs sm:text-sm font-bold outline-none">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="pieChartScope" onchange="handlePieChartScopeChange()" class="px-3 py-1.5 rounded-xl bg-[#120707] border border-[#592424] text-white text-xs sm:text-sm font-bold outline-none">
                         <option value="TODAY">Today's Log</option>
                         <option value="WEEK">Mon&ndash;Sat Workweek</option>
                     </select>
+                    <button type="button" id="pieCustomDaysToggleBtn" onclick="togglePieCustomDaysPanel()" class="px-3 py-1.5 rounded-xl bg-[#2e1212] hover:bg-[#3d1818] text-slate-100 border border-[#592424] text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-calendar-check text-[#ff5520]"></i>
+                        <span>Custom Days</span>
+                    </button>
                     <button type="button" onclick="closePieChartModal()" class="ml-1 text-slate-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+                </div>
+            </div>
+
+            <!-- Multi-Day Custom Picker Bar (Shown when Custom Days is active) -->
+            <div id="pieCustomDaysPanel" class="hidden px-6 py-3 bg-[#140707] border-b border-[#4a1c1c] space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff6b4a]">
+                        <i class="fa-solid fa-sliders mr-1"></i>Select Days to Combine:
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="selectAllPieCustomDays()" class="px-2.5 py-1 rounded-lg bg-[#240e0e] hover:bg-[#331414] text-slate-200 border border-[#592424] text-[11px] font-bold transition cursor-pointer">Select All</button>
+                        <button type="button" onclick="clearPieCustomDays()" class="px-2.5 py-1 rounded-lg bg-[#240e0e] hover:bg-[#331414] text-slate-200 border border-[#592424] text-[11px] font-bold transition cursor-pointer">Clear</button>
+                    </div>
+                </div>
+                <div id="pieCustomDaysChips" class="flex flex-wrap gap-2">
+                    <!-- Populated dynamically with Mon–Sat day toggle buttons -->
                 </div>
             </div>
 
@@ -2188,20 +2210,24 @@
             document.getElementById('statScanCount').textContent = scanCount;
             document.getElementById('statIvsCount').textContent = ivsCount;
             document.getElementById('statSplitInProcessCount').textContent = inProcessCount;
+            document.getElementById('statSplitNonBillableCount').textContent = nonBillableCount;
             updateDailyGoalProgress(earnedPts);
 
-            const total = scanCount + ivsCount + inProcessCount;
+            const total = scanCount + ivsCount + inProcessCount + nonBillableCount;
             if (total > 0) {
                 const scanPct = (scanCount / total) * 100;
                 const ivsPct = (ivsCount / total) * 100;
-                const inProcessPct = 100 - scanPct - ivsPct;
+                const inProcessPct = (inProcessCount / total) * 100;
+                const nonBillablePct = Math.max(0, 100 - scanPct - ivsPct - inProcessPct);
                 document.getElementById('splitBarScan').style.width = `${scanPct.toFixed(1)}%`;
                 document.getElementById('splitBarIvs').style.width = `${ivsPct.toFixed(1)}%`;
-                document.getElementById('splitBarInProcess').style.width = `${Math.max(0, inProcessPct).toFixed(1)}%`;
+                document.getElementById('splitBarInProcess').style.width = `${inProcessPct.toFixed(1)}%`;
+                document.getElementById('splitBarNonBillable').style.width = `${nonBillablePct.toFixed(1)}%`;
             } else {
-                document.getElementById('splitBarScan').style.width = '34%';
-                document.getElementById('splitBarIvs').style.width = '33%';
-                document.getElementById('splitBarInProcess').style.width = '33%';
+                document.getElementById('splitBarScan').style.width = '25%';
+                document.getElementById('splitBarIvs').style.width = '25%';
+                document.getElementById('splitBarInProcess').style.width = '25%';
+                document.getElementById('splitBarNonBillable').style.width = '25%';
             }
 
             return checkKpiShiftMilestones(earnedPts, allowMilestoneCelebration);
@@ -2570,7 +2596,10 @@
         };
 
         function openPieChartModal() {
+            populatePieChartScopeOptions();
             document.getElementById('pieChartScope').value = 'TODAY';
+            document.getElementById('pieCustomDaysPanel').classList.add('hidden');
+            updatePieCustomToggleBtnStyle(false);
             renderKpiPieChart();
             document.getElementById('pieChartModal').classList.remove('hidden');
         }
@@ -2579,13 +2608,179 @@
             document.getElementById('pieChartModal').classList.add('hidden');
         }
 
+        let selectedPieCustomDates = new Set();
+
+        function populatePieChartScopeOptions() {
+            const scopeEl = document.getElementById('pieChartScope');
+            if (!scopeEl) return;
+
+            const archive = loadWeeklyArchive();
+            archive[getLocalDateString(0)] = tickets;
+            const workweekRows = getWorkweekRows(archive);
+
+            const options = [
+                `<option value="TODAY">Today's Log (${tickets.length} session${tickets.length === 1 ? '' : 's'})</option>`,
+                `<option value="WEEK">Mon\u2013Sat Workweek (${workweekRows.length} session${workweekRows.length === 1 ? '' : 's'})</option>`
+            ];
+
+            for (let i = 1; i < 7; i++) {
+                const dateKey = getLocalDateString(-i);
+                const dt = parseLocalDate(dateKey);
+                if (dt.getDay() === 0) continue; // Skip Sunday
+                const dayTickets = Array.isArray(archive[dateKey]) ? archive[dateKey] : [];
+                const label = i === 1 ? `Yesterday (${formatShortDropdownDate(dateKey)})` : formatShortDropdownDate(dateKey);
+                options.push(`<option value="${dateKey}">${label} (${dayTickets.length} session${dayTickets.length === 1 ? '' : 's'})</option>`);
+            }
+
+            options.push(`<option value="CUSTOM">Custom Days Selection...</option>`);
+            scopeEl.innerHTML = options.join('');
+        }
+
+        function updatePieCustomToggleBtnStyle(isActive) {
+            const btn = document.getElementById('pieCustomDaysToggleBtn');
+            if (!btn) return;
+            btn.className = isActive
+                ? 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#ff5520] to-[#d9300b] text-white border border-[#ff7a4d] text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer shadow'
+                : 'px-3 py-1.5 rounded-xl bg-[#2e1212] hover:bg-[#3d1818] text-slate-100 border border-[#592424] text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer';
+        }
+
+        function togglePieCustomDaysPanel() {
+            const panel = document.getElementById('pieCustomDaysPanel');
+            const scopeEl = document.getElementById('pieChartScope');
+            if (!panel || !scopeEl) return;
+
+            const willOpen = panel.classList.contains('hidden');
+            if (willOpen) {
+                if (selectedPieCustomDates.size === 0) {
+                    const currentVal = scopeEl.value;
+                    if (currentVal && currentVal !== 'WEEK' && currentVal !== 'CUSTOM') {
+                        selectedPieCustomDates.add(currentVal === 'TODAY' ? getLocalDateString(0) : currentVal);
+                    } else {
+                        selectedPieCustomDates.add(getLocalDateString(0));
+                    }
+                }
+                scopeEl.value = 'CUSTOM';
+                panel.classList.remove('hidden');
+                updatePieCustomToggleBtnStyle(true);
+                renderPieCustomDaysChips();
+                renderKpiPieChart();
+            } else {
+                panel.classList.add('hidden');
+                updatePieCustomToggleBtnStyle(false);
+                if (scopeEl.value === 'CUSTOM') {
+                    scopeEl.value = 'TODAY';
+                    renderKpiPieChart();
+                }
+            }
+        }
+
+        function handlePieChartScopeChange() {
+            const scopeEl = document.getElementById('pieChartScope');
+            const panel = document.getElementById('pieCustomDaysPanel');
+            if (!scopeEl || !panel) return;
+
+            if (scopeEl.value === 'CUSTOM') {
+                if (selectedPieCustomDates.size === 0) {
+                    selectedPieCustomDates.add(getLocalDateString(0));
+                }
+                panel.classList.remove('hidden');
+                updatePieCustomToggleBtnStyle(true);
+                renderPieCustomDaysChips();
+            } else {
+                panel.classList.add('hidden');
+                updatePieCustomToggleBtnStyle(false);
+            }
+            renderKpiPieChart();
+        }
+
+        function toggleSinglePieCustomDay(dateKey) {
+            if (selectedPieCustomDates.has(dateKey)) {
+                selectedPieCustomDates.delete(dateKey);
+            } else {
+                selectedPieCustomDates.add(dateKey);
+            }
+            renderPieCustomDaysChips();
+            renderKpiPieChart();
+        }
+
+        function selectAllPieCustomDays() {
+            selectedPieCustomDates.clear();
+            for (let i = 0; i < 7; i++) {
+                const dateKey = getLocalDateString(-i);
+                if (parseLocalDate(dateKey).getDay() === 0) continue;
+                selectedPieCustomDates.add(dateKey);
+            }
+            renderPieCustomDaysChips();
+            renderKpiPieChart();
+        }
+
+        function clearPieCustomDays() {
+            selectedPieCustomDates.clear();
+            renderPieCustomDaysChips();
+            renderKpiPieChart();
+        }
+
+        function renderPieCustomDaysChips() {
+            const container = document.getElementById('pieCustomDaysChips');
+            if (!container) return;
+
+            const archive = loadWeeklyArchive();
+            archive[getLocalDateString(0)] = tickets;
+            const chips = [];
+
+            for (let i = 0; i < 7; i++) {
+                const dateKey = getLocalDateString(-i);
+                const dt = parseLocalDate(dateKey);
+                if (dt.getDay() === 0) continue; // Exclude Sunday
+
+                const dayTickets = Array.isArray(archive[dateKey]) ? archive[dateKey] : [];
+                const isSelected = selectedPieCustomDates.has(dateKey);
+                const label = i === 0 ? 'Today' : formatShortDropdownDate(dateKey);
+
+                chips.push(`
+                    <button type="button" onclick="toggleSinglePieCustomDay('${dateKey}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-2 cursor-pointer ${
+                        isSelected
+                            ? 'bg-[#f03e14]/25 border-[#ff5520] text-white shadow-sm'
+                            : 'bg-[#1c0909] border-[#3d1717] text-slate-400 hover:text-slate-200 hover:border-[#592424]'
+                    }">
+                        <i class="fa-solid ${isSelected ? 'fa-square-check text-[#ff5520]' : 'fa-square text-slate-600'}"></i>
+                        <span>${label}</span>
+                        <span class="font-mono text-[11px] opacity-80">(${dayTickets.length})</span>
+                    </button>
+                `);
+            }
+
+            container.innerHTML = chips.join('');
+        }
+
         function renderKpiPieChart() {
-            const scope = document.getElementById('pieChartScope').value;
+            const scopeEl = document.getElementById('pieChartScope');
+            const scope = scopeEl ? scopeEl.value : 'TODAY';
+            const archive = loadWeeklyArchive();
+            archive[getLocalDateString(0)] = tickets;
+
             let sourceTickets = tickets;
+            let scopeLabel = `Today's Shift Breakdown`;
+
             if (scope === 'WEEK') {
-                const archive = loadWeeklyArchive();
-                archive[getLocalDateString(0)] = tickets;
                 sourceTickets = getWorkweekRows(archive);
+                scopeLabel = `Mon\u2013Sat Workweek Breakdown`;
+            } else if (scope === 'CUSTOM') {
+                sourceTickets = [];
+                const orderedLabels = [];
+                for (let i = 6; i >= 0; i--) {
+                    const dateKey = getLocalDateString(-i);
+                    if (!selectedPieCustomDates.has(dateKey)) continue;
+                    const dayTickets = Array.isArray(archive[dateKey]) ? archive[dateKey] : [];
+                    sourceTickets.push(...dayTickets);
+                    orderedLabels.push(i === 0 ? 'Today' : formatShortDropdownDate(dateKey));
+                }
+                scopeLabel = orderedLabels.length > 0
+                    ? `Custom Days (${orderedLabels.join(' + ')})`
+                    : `Custom Days (None Selected)`;
+            } else if (scope !== 'TODAY') {
+                sourceTickets = Array.isArray(archive[scope]) ? archive[scope] : [];
+                scopeLabel = `${formatShortDropdownDate(scope)} Breakdown`;
             }
 
             const totalsMap = new Map();
@@ -2637,9 +2832,7 @@
             const svgContainer = document.getElementById('kpiPieSvgContainer');
             const legendContainer = document.getElementById('kpiPieLegendList');
 
-            document.getElementById('pieChartSubtitle').textContent = scope === 'WEEK'
-                ? `Mon\u2013Sat Workweek Breakdown (${sourceTickets.length} session${sourceTickets.length === 1 ? '' : 's'})`
-                : `Today's Shift Breakdown (${sourceTickets.length} session${sourceTickets.length === 1 ? '' : 's'})`;
+            document.getElementById('pieChartSubtitle').textContent = `${scopeLabel} (${sourceTickets.length} session${sourceTickets.length === 1 ? '' : 's'})`;
 
             if (grandTotal <= 0 || entries.length === 0) {
                 svgContainer.innerHTML = `
@@ -2650,7 +2843,7 @@
                 `;
                 legendContainer.innerHTML = `
                     <div class="p-6 rounded-xl bg-[#120606] border border-[#3d1717] text-center text-sm text-slate-400">
-                        Log a session to see how your KPI points break down across Scan Weight (B), ADAS 1/2/3, SWS, SAS, and other operations.
+                        Select one or more days with logged sessions to see how your KPI points break down across Scan Weight (B), ADAS 1/2/3, SWS, SAS, and other operations.
                     </div>
                 `;
                 return;
@@ -2711,36 +2904,35 @@
             }).join('');
         }
 
-        // Toast Notification (Supports Standard, Info, Error, Warning, Cyan ADAS & Gold Milestone)
-        function showToast(message, type = 'success', duration = 3200) {
+        // Toast Notification
+        function showToast(message, type = 'success', durationMs = 3200) {
             const toast = document.getElementById('toastNotification');
-            const box = document.getElementById('toastBox');
+            const boxEl = document.getElementById('toastBox');
             const msgEl = document.getElementById('toastMessage');
             const iconEl = document.getElementById('toastIcon');
 
             msgEl.textContent = message;
 
-            box.className = 'px-4 py-3 rounded-xl bg-[#190a0a] shadow-2xl flex items-center gap-3 border ';
             if (type === 'error') {
-                box.className += 'border-rose-500/70';
+                boxEl.className = 'px-4 py-3 rounded-xl bg-[#190a0a] border border-rose-500/70 shadow-2xl flex items-center gap-3';
                 iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400 text-lg shrink-0';
             } else if (type === 'warning') {
-                box.className += 'border-amber-400/80';
+                boxEl.className = 'px-4 py-3 rounded-xl bg-[#1f1206] border border-amber-400/75 shadow-2xl flex items-center gap-3';
                 iconEl.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-lg shrink-0';
             } else if (type === 'cyan') {
-                box.className += 'border-cyan-400/80';
+                boxEl.className = 'px-4 py-3 rounded-xl bg-[#071921] border border-cyan-400/75 shadow-2xl flex items-center gap-3';
                 iconEl.className = 'fa-solid fa-satellite-dish text-cyan-300 text-lg shrink-0';
             } else if (type === 'hud') {
-                box.className += 'border-emerald-400/90 bg-gradient-to-r from-[#071912] to-[#0f291e] font-mono';
+                boxEl.className = 'px-4 py-3 rounded-xl bg-[#061812] border border-emerald-400/80 shadow-2xl shadow-emerald-950/80 flex items-center gap-3 font-mono';
                 iconEl.className = 'fa-solid fa-microchip text-emerald-300 text-lg shrink-0';
             } else if (type === 'milestone') {
-                box.className += 'border-amber-300 bg-gradient-to-r from-[#240e0e] to-[#2e1608]';
+                boxEl.className = 'px-4 py-3 rounded-xl bg-gradient-to-r from-[#2b1206] to-[#190a0a] border border-amber-400 shadow-2xl flex items-center gap-3';
                 iconEl.className = 'fa-solid fa-trophy text-amber-300 text-lg shrink-0';
             } else if (type === 'info') {
-                box.className += 'border-sky-400/70';
+                boxEl.className = 'px-4 py-3 rounded-xl bg-[#190a0a] border border-sky-400/60 shadow-2xl flex items-center gap-3';
                 iconEl.className = 'fa-solid fa-circle-info text-sky-400 text-lg shrink-0';
             } else {
-                box.className += 'border-[#ff5520]/60';
+                boxEl.className = 'px-4 py-3 rounded-xl bg-[#190a0a] border border-[#ff5520]/60 shadow-2xl flex items-center gap-3';
                 iconEl.className = 'fa-solid fa-circle-check text-[#ff5520] text-lg shrink-0';
             }
 
@@ -2748,7 +2940,7 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 toast.classList.add('translate-y-24', 'opacity-0');
-            }, duration);
+            }, durationMs);
         }
 
         function escapeHtml(str) {
