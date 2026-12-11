@@ -360,10 +360,6 @@
                         <i class="fa-solid fa-calendar-check text-[#ff5520]"></i>
                         <span>Custom Days</span>
                     </button>
-                    <select id="serviceCountStatusFilter" onchange="updateServiceCountsCard()" title="Filter service counts by ticket status" class="px-3 py-1.5 rounded-xl bg-[#100505] border border-[#592424] text-white text-xs font-bold outline-none cursor-pointer">
-                        <option value="ACTIVE">Active (Earned)</option>
-                        <option value="ALL">All Logged</option>
-                    </select>
                 </div>
             </div>
 
@@ -2644,13 +2640,11 @@
             const subtitleEl = document.getElementById('serviceCountSubtitle');
             if (subtitleEl) subtitleEl.textContent = subtitleText;
 
-            const statusFilterEl = document.getElementById('serviceCountStatusFilter');
-            const statusMode = statusFilterEl ? statusFilterEl.value : 'ACTIVE';
-
             sourceList.forEach(t => {
                 if (!t || typeof t !== 'object') return;
                 const status = String(t.status || '');
-                if (statusMode === 'ACTIVE' && status !== 'Completed' && status !== 'InProccess' && status !== 'Non Billable') {
+                // Only count services for tickets marked Completed or InProccess
+                if (status !== 'Completed' && status !== 'InProccess') {
                     return;
                 }
                 for (let i = 1; i <= 5; i++) {
