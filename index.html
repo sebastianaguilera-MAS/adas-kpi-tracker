@@ -880,6 +880,149 @@
         </div>
     </div>
 
+    <!-- KPI Breakdown Pie Chart Modal -->
+    <div id="pieChartModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-[#190a0a] border border-[#592424] shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#220d0d] border-b border-[#4a1c1c] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-[#ff5520]"></i>
+                        <span>KPI Points Breakdown by Category</span>
+                    </h3>
+                    <p id="pieChartSubtitle" class="text-xs text-slate-300 mt-0.5">Distribution of Scan Weight (B) vs. ADAS &amp; Diagnostic Services</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="pieChartScope" onchange="handlePieChartScopeChange()" class="px-3 py-1.5 rounded-xl bg-[#120707] border border-[#592424] text-white text-xs sm:text-sm font-bold outline-none">
+                        <option value="TODAY">Today's Log</option>
+                        <option value="WEEK">Mon&ndash;Sat Workweek</option>
+                    </select>
+                    <button type="button" id="pieCustomDaysToggleBtn" onclick="togglePieCustomDaysPanel()" class="px-3 py-1.5 rounded-xl bg-[#2e1212] hover:bg-[#3d1818] text-slate-100 border border-[#592424] text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-calendar-check text-[#ff5520]"></i>
+                        <span>Custom Days</span>
+                    </button>
+                    <button type="button" onclick="closePieChartModal()" class="ml-1 text-slate-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+                </div>
+            </div>
+
+            <!-- Multi-Day Custom Picker Bar (Shown when Custom Days is active) -->
+            <div id="pieCustomDaysPanel" class="hidden px-6 py-3 bg-[#140707] border-b border-[#4a1c1c] space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff6b4a]">
+                        <i class="fa-solid fa-sliders mr-1"></i>Select Days to Combine:
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="pieDayPicker.selectAll()" class="px-2.5 py-1 rounded-lg bg-[#240e0e] hover:bg-[#331414] text-slate-200 border border-[#592424] text-[11px] font-bold transition cursor-pointer">Select All</button>
+                        <button type="button" onclick="pieDayPicker.clear()" class="px-2.5 py-1 rounded-lg bg-[#240e0e] hover:bg-[#331414] text-slate-200 border border-[#592424] text-[11px] font-bold transition cursor-pointer">Clear</button>
+                    </div>
+                </div>
+                <div id="pieCustomDaysChips" class="flex flex-wrap gap-2">
+                    <!-- Populated dynamically with day toggle buttons -->
+                </div>
+            </div>
+
+            <div class="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <!-- Interactive SVG Donut / Pie Chart -->
+                <div class="md:col-span-5 flex flex-col items-center justify-center">
+                    <div id="kpiPieSvgContainer" class="w-64 h-64 sm:w-72 sm:h-72 relative flex items-center justify-center"></div>
+                </div>
+
+                <!-- Legend & Exact Point Breakdown -->
+                <div class="md:col-span-7 space-y-2.5" id="kpiPieLegendList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vehicle Make Mix Chart Modal -->
+    <div id="makeMixModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-[#190a0a] border border-[#592424] shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#220d0d] border-b border-[#4a1c1c] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-car-side text-cyan-400"></i>
+                        <span>Vehicle Make Mix Breakdown</span>
+                    </h3>
+                    <p id="makeMixSubtitle" class="text-xs text-slate-300 mt-0.5">Vehicle brand distribution across your selected shift(s)</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex rounded-xl bg-[#120707] border border-[#592424] p-0.5 text-xs font-bold">
+                        <button type="button" id="makeMixMetricCountBtn" onclick="setMakeMixMetric('COUNT')" class="px-2.5 py-1 rounded-lg bg-[#f03e14] text-white transition cursor-pointer">Tickets</button>
+                        <button type="button" id="makeMixMetricPtsBtn" onclick="setMakeMixMetric('PTS')" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">KPI Pts</button>
+                    </div>
+                    <select id="makeMixScope" onchange="handleMakeMixScopeChange()" class="px-3 py-1.5 rounded-xl bg-[#120707] border border-[#592424] text-white text-xs sm:text-sm font-bold outline-none">
+                        <option value="TODAY">Today's Log (Live)</option>
+                        <option value="WEEK">Mon&ndash;Sat Workweek</option>
+                    </select>
+                    <button type="button" id="makeMixCustomDaysToggleBtn" onclick="toggleMakeMixCustomDaysPanel()" class="px-3 py-1.5 rounded-xl bg-[#2e1212] hover:bg-[#3d1818] text-slate-100 border border-[#592424] text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-calendar-check text-cyan-400"></i>
+                        <span>Custom Days</span>
+                    </button>
+                    <button type="button" onclick="closeMakeMixModal()" class="ml-1 text-slate-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+                </div>
+            </div>
+
+            <!-- Multi-Day Custom Picker Bar for Make Mix -->
+            <div id="makeMixCustomDaysPanel" class="hidden px-6 py-3 bg-[#140707] border-b border-[#4a1c1c] space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
+                        <i class="fa-solid fa-sliders mr-1"></i>Select Days to Combine:
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="makeMixDayPicker.selectAll()" class="px-2.5 py-1 rounded-lg bg-[#240e0e] hover:bg-[#331414] text-slate-200 border border-[#592424] text-[11px] font-bold transition cursor-pointer">Select All</button>
+                        <button type="button" onclick="makeMixDayPicker.clear()" class="px-2.5 py-1 rounded-lg bg-[#240e0e] hover:bg-[#331414] text-slate-200 border border-[#592424] text-[11px] font-bold transition cursor-pointer">Clear</button>
+                    </div>
+                </div>
+                <div id="makeMixCustomDaysChips" class="flex flex-wrap gap-2">
+                    <!-- Populated dynamically with day toggle buttons -->
+                </div>
+            </div>
+
+            <div class="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <!-- Interactive SVG Donut Chart -->
+                <div class="md:col-span-5 flex flex-col items-center justify-center">
+                    <div id="makeMixSvgContainer" class="w-64 h-64 sm:w-72 sm:h-72 relative flex items-center justify-center"></div>
+                </div>
+
+                <!-- Ranked Make Mix Bars & Counts -->
+                <div class="md:col-span-7 space-y-2.5" id="makeMixLegendList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Easter Egg 1: Harmless Diagnostic ECU Blue Screen Overlay -->
+    <div id="ecuBlueScreenModal" class="hidden fixed inset-0 z-[100] bg-[#003399] text-white font-mono p-6 sm:p-12 overflow-y-auto flex flex-col justify-between select-none">
+        <div class="max-w-4xl mx-auto w-full space-y-6 my-auto">
+            <div class="inline-block bg-white text-[#003399] font-black px-3 py-1 text-sm sm:text-base tracking-widest uppercase">
+                MAS-ECU DIAGNOSTIC KERNEL v4.20 &bull; CAN-BUS EXCEPTION
+            </div>
+
+            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-snug">
+                A fatal over-click exception has occurred in module <span class="text-cyan-300">ADAS_GATEWAY.SYS</span>.
+            </h2>
+
+            <p class="text-sm sm:text-base text-blue-100 leading-relaxed">
+                The MAS badge was clicked 7 times in rapid succession, causing an overflow in the Steering Angle Sensor (SAS) buffer. No KPI data or logged tickets were harmed during this diagnostic halt.
+            </p>
+
+            <div class="bg-[#002266] border border-blue-400/40 rounded-xl p-4 sm:p-5 text-xs sm:text-sm space-y-2 text-blue-100">
+                <div><strong class="text-white">STOP CODE:</strong> 0x0000ADAS_CALIBRATION_OVERFLOW</div>
+                <div><strong class="text-white">OBD-II DUMP:</strong> U0100 (LOST_COMM_WITH_TECH_FINGER) &bull; P0420 (CAFFEINE_BELOW_THRESHOLD)</div>
+                <div><strong class="text-white">MEM ADDRESS:</strong> 0x7FF8B420 &mdash; 00 4D 41 53 20 54 52 55 45 20 4B 50 49 00</div>
+            </div>
+
+            <div class="space-y-2 text-xs sm:text-sm text-blue-100">
+                <p>* Press <kbd class="px-2 py-0.5 bg-white/20 rounded text-white font-bold">ESC</kbd> on your keyboard to clear the fault code and resume diagnostics.</p>
+                <p>* Or click the ECU Module Reboot button below to cycle ignition power.</p>
+            </div>
+
+            <div class="pt-2">
+                <button type="button" onclick="dismissEcuBlueScreen()" class="px-6 py-3 rounded-xl bg-white hover:bg-cyan-200 text-[#003399] font-black text-sm sm:text-base tracking-wider uppercase shadow-xl transition cursor-pointer flex items-center gap-2.5">
+                    <i class="fa-solid fa-power-off"></i>
+                    <span>Reboot ECU Module (ESC)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toastNotification" class="fixed bottom-5 right-5 z-50 translate-y-24 opacity-0 transition-all duration-300 pointer-events-none max-w-md">
         <div id="toastBox" class="px-4 py-3 rounded-xl bg-[#190a0a] border border-[#ff5520]/60 shadow-2xl flex items-center gap-3">
@@ -1202,14 +1345,24 @@
 
         function dismissEcuBlueScreen() {
             masLogoClickCount = 0;
-            document.getElementById('ecuBlueScreenModal').classList.add('hidden');
+            const modal = document.getElementById('ecuBlueScreenModal');
+            if (modal) modal.classList.add('hidden');
             showToast('ECU Module Rebooted — All Systems Nominal', 'info');
         }
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 const bsod = document.getElementById('ecuBlueScreenModal');
-                if (bsod && !bsod.classList.contains('hidden')) dismissEcuBlueScreen();
+                if (bsod && !bsod.classList.contains('hidden')) {
+                    dismissEcuBlueScreen();
+                    return;
+                }
+                closePasteModal();
+                closeWeeklySheetModal();
+                closeConfirmModal();
+                closeDuplicateVinModal();
+                closePieChartModal();
+                closeMakeMixModal();
             }
         });
 
@@ -3280,12 +3433,21 @@
 
         // --- KPI Breakdown Pie Chart Modal ---
         function openPieChartModal() {
+            const modal = document.getElementById('pieChartModal');
+            if (!modal) return;
             populateScopeSelectOptions('pieChartScope');
-            document.getElementById('pieChartScope').value = 'TODAY';
-            document.getElementById('pieCustomDaysPanel').classList.add('hidden');
+            const scopeEl = document.getElementById('pieChartScope');
+            if (scopeEl) scopeEl.value = 'TODAY';
+            const panel = document.getElementById('pieCustomDaysPanel');
+            if (panel) panel.classList.add('hidden');
             updatePieCustomToggleBtnStyle(false);
             renderKpiPieChart();
-            document.getElementById('pieChartModal').classList.remove('hidden');
+            modal.classList.remove('hidden');
+        }
+
+        function closePieChartModal() {
+            const modal = document.getElementById('pieChartModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         function closePieChartModal() {
@@ -3414,12 +3576,21 @@
 
         // --- Vehicle Make Mix Modal ---
         function openMakeMixModal() {
+            const modal = document.getElementById('makeMixModal');
+            if (!modal) return;
             populateScopeSelectOptions('makeMixScope');
-            document.getElementById('makeMixScope').value = 'TODAY';
-            document.getElementById('makeMixCustomDaysPanel').classList.add('hidden');
+            const scopeEl = document.getElementById('makeMixScope');
+            if (scopeEl) scopeEl.value = 'TODAY';
+            const panel = document.getElementById('makeMixCustomDaysPanel');
+            if (panel) panel.classList.add('hidden');
             updateMakeMixCustomToggleBtnStyle(false);
             setMakeMixMetric('COUNT');
-            document.getElementById('makeMixModal').classList.remove('hidden');
+            modal.classList.remove('hidden');
+        }
+
+        function closeMakeMixModal() {
+            const modal = document.getElementById('makeMixModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         function closeMakeMixModal() {
@@ -3563,6 +3734,23 @@
                     }
                 });
             }
+
+            // Allow clicking outside modal content on backdrop to close any open modal
+            [
+                ['pasteModal', closePasteModal],
+                ['weeklySheetModal', closeWeeklySheetModal],
+                ['confirmModal', closeConfirmModal],
+                ['duplicateVinModal', closeDuplicateVinModal],
+                ['pieChartModal', closePieChartModal],
+                ['makeMixModal', closeMakeMixModal]
+            ].forEach(([modalId, closeFn]) => {
+                const modalEl = document.getElementById(modalId);
+                if (modalEl) {
+                    modalEl.addEventListener('click', (e) => {
+                        if (e.target === modalEl) closeFn();
+                    });
+                }
+            });
 
             // Check every 30 seconds for midnight rollover
             setInterval(() => checkMidnightRollover(true), 30000);
