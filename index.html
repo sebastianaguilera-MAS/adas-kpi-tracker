@@ -2066,21 +2066,6 @@
             saveDraft();
         }
 
-        function handleVinInput(el) {
-            const start = el.selectionStart;
-            el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-            if (typeof start === 'number') {
-                el.setSelectionRange(start, start);
-            }
-            const counter = document.getElementById('vinCounter');
-            counter.textContent = `${el.value.length}/17`;
-            counter.className = el.value.length === 17
-                ? 'text-xs font-mono font-bold text-emerald-400'
-                : 'text-xs font-mono font-bold text-slate-400';
-            updateLiveVinDuplicateIndicator(el.value);
-            saveDraft();
-        }
-
         function findDuplicateVinMatches(vin, excludeTicketId = '') {
             const normalizedVin = String(vin || '').trim().toUpperCase();
             if (!normalizedVin) return [];
@@ -2094,13 +2079,11 @@
                 const dateKey = getLocalDateString(-i);
                 const dayTickets = Array.isArray(archive[dateKey]) ? archive[dateKey] : [];
                 dayTickets.forEach(t => {
-                    if (!t || typeof t !== 'object') return;
-                    if (excludeTicketId && t.id === excludeTicketId) return;
-                    if (t.id && seenIds.has(t.id)) return;
-
-                    const existingVin = String(t.vin || '').trim().toUpperCase();
-                    if (existingVin && existingVin === normalizedVin) {
-                        if (t.id) seenIds.add(t.id);
+                    if (!t || (excludeTicketId && t.id === excludeTicketId)) return;
+                    if (seenIds.has(t.id)) return;
+                    const tVin = String(t.vin || '').trim().toUpperCase();
+                    if (tVin && tVin === normalizedVin) {
+                        seenIds.add(t.id);
                         matches.push({
                             ...t,
                             _shiftDate: dateKey,
@@ -2116,19 +2099,50 @@
         function updateLiveVinDuplicateIndicator(vinValue) {
             const badge = document.getElementById('vinDuplicateBadge');
             if (!badge) return;
+
             const normalized = String(vinValue || '').trim().toUpperCase();
-            if (!normalized) {
+            if (normalized.length < 6) {
                 badge.classList.add('hidden');
                 return;
             }
+
             const editingId = document.getElementById('editingTicketId')?.value || '';
             const matches = findDuplicateVinMatches(normalized, editingId);
             if (matches.length > 0) {
                 badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>Logged (${matches.length})`;
-                badge.title = `VIN already exists in ${matches.length} session(s)`;
+                badge.title = `VIN already logged in ${matches.length} existing session(s)`;
                 badge.classList.remove('hidden');
             } else {
                 badge.classList.add('hidden');
+            }
+        }
+
+        function handleVinInput(el) {
+            const start = el.selectionStart;
+            el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (typeof start === 'number') {
+                el.setSelectionRange(start, start);
+            }
+            const counter = document.getElementById('vinCounter');
+            counter.textContent = `${el.value.length}/17`;
+            counter.className = el.value.length === 17
+                ? 'text-xs font-mono font-bold text-emerald-400'
+                : 'text-xs font-mono font-bold text-slate-400';
+            updateLiveVinDuplicateIndicator(el.value);
+            saveDraft();
+        }
+
+        function applyHondaSasRule() {
+            const make = document.getElementById('vehicleMake').value;
+            const notice = document.getElementById('hondaSasNotice');
+            if (make === 'Honda/Acura') {
+                if (notice) notice.classList.remove('hidden');
+                for (let i = 1; i <= 5; i++) {
+                    const sel = document.getElementById(`service${i}`);
+                    if (sel && sel.value === 'SAS') sel.value = 'All Sensor Learn';
+                }
+            } else if (notice) {
+                notice.classList.add('hidden');
             }
         }
 
@@ -2966,75 +2980,85 @@
         }
 
         function parseAndFillReport() {
-            const rawText = document.getElementById('pasteReportTextarea').value;
+            const textarea = document.getElementById('pasteReportTextarea');
+            const rawText = textarea ? textarea.value : '';
             if (!rawText.trim()) {
                 showToast('Please paste a session report first', 'error');
                 return;
             }
 
-            const sessionMatch = rawText.match(/Session:\s*([A-Z0-9-]+)/i);
-            if (sessionMatch) {
-                const tktEl = document.getElementById('ticketNumber');
-                tktEl.value = sessionMatch[1].trim().toUpperCase();
-                handleTicketNumberInput(tktEl);
-            }
-
-            const serviceLineMatch = rawText.match(/Service:\s*(.+)/i);
-            if (serviceLineMatch) {
-                const svcLine = serviceLineMatch[1].trim().toUpperCase();
-                document.getElementById('ticketType').value = svcLine.includes('IVS') ? 'Ivs ticket' : 'Post/Pre scan';
-
-                if (svcLine.includes('IN PROCESS') || svcLine.includes('INPROCCESS')) {
-                    document.getElementById('ticketStatus').value = 'InProccess';
-                } else if (svcLine.includes('NON BILLABLE')) {
-                    document.getElementById('ticketStatus').value = 'Non Billable';
-                } else {
-                    document.getElementById('ticketStatus').value = 'Completed';
-                }
-            }
-
-            let detectedMakeGroup = '';
-            const vehicleMatch = rawText.match(/Vehicle:\s*(.+)/i);
-            if (vehicleMatch) {
-                const vehicleLine = vehicleMatch[1].trim();
-                const vinMatch = vehicleLine.match(/\(([A-HJ-NPR-Z0-9]{17})\)/i);
-                if (vinMatch) {
-                    const vinEl = document.getElementById('vinInput');
-                    vinEl.value = vinMatch[1].toUpperCase();
-                    handleVinInput(vinEl);
-                }
-
-                const cleanVehicleDesc = vehicleLine.replace(/\([^)]*\)/g, '').trim();
-                detectedMakeGroup = mapRawMakeToGroup(cleanVehicleDesc);
-                document.getElementById('vehicleMake').value = detectedMakeGroup;
-                document.getElementById('vehicleModel').value = extractVehicleModel(cleanVehicleDesc);
-
-                if (detectedMakeGroup === 'Other') {
-                    document.getElementById('customMakeInput').classList.remove('hidden');
-                    document.getElementById('customMakeInput').value = cleanVehicleDesc.toUpperCase();
-                } else {
-                    document.getElementById('customMakeInput').classList.add('hidden');
-                }
-            }
-
-            const groupedServices = parseAdditionalServicesBlock(rawText, detectedMakeGroup === 'Honda/Acura');
-            for (let i = 1; i <= 5; i++) {
-                document.getElementById(`service${i}`).value = '';
-                document.getElementById(`qty${i}`).value = 0;
-            }
-
-            setVisibleServiceSlots(Math.min(5, Math.max(3, groupedServices.length)));
-            groupedServices.slice(0, 5).forEach((entry, idx) => {
-                const slot = idx + 1;
-                document.getElementById(`service${slot}`).value = entry.name;
-                document.getElementById(`qty${slot}`).value = entry.qty;
-            });
-
-            applyHondaSasRule();
-            recalculateKPI();
-            saveDraft();
+            // Close the modal immediately so it never stays stuck open
             closePasteModal();
-            showToast(`Auto-filled Ticket #${document.getElementById('ticketNumber').value || 'Report'}`);
+
+            try {
+                const sessionMatch = rawText.match(/Session:\s*([A-Z0-9-]+)/i);
+                if (sessionMatch) {
+                    const tktEl = document.getElementById('ticketNumber');
+                    tktEl.value = sessionMatch[1].trim().toUpperCase();
+                    handleTicketNumberInput(tktEl);
+                }
+
+                const serviceLineMatch = rawText.match(/Service:\s*(.+)/i);
+                if (serviceLineMatch) {
+                    const svcLine = serviceLineMatch[1].trim().toUpperCase();
+                    document.getElementById('ticketType').value = svcLine.includes('IVS') ? 'Ivs ticket' : 'Post/Pre scan';
+
+                    if (svcLine.includes('IN PROCESS') || svcLine.includes('INPROCCESS')) {
+                        document.getElementById('ticketStatus').value = 'InProccess';
+                    } else if (svcLine.includes('NON BILLABLE')) {
+                        document.getElementById('ticketStatus').value = 'Non Billable';
+                    } else {
+                        document.getElementById('ticketStatus').value = 'Completed';
+                    }
+                }
+
+                let detectedMakeGroup = '';
+                const vehicleMatch = rawText.match(/Vehicle:\s*(.+)/i);
+                if (vehicleMatch) {
+                    const vehicleLine = vehicleMatch[1].trim();
+                    const vinMatch = vehicleLine.match(/\(([A-HJ-NPR-Z0-9]{17})\)/i);
+                    if (vinMatch) {
+                        const vinEl = document.getElementById('vinInput');
+                        vinEl.value = vinMatch[1].toUpperCase();
+                        handleVinInput(vinEl);
+                    }
+
+                    const cleanVehicleDesc = vehicleLine.replace(/\([^)]*\)/g, '').trim();
+                    detectedMakeGroup = mapRawMakeToGroup(cleanVehicleDesc);
+                    document.getElementById('vehicleMake').value = detectedMakeGroup;
+                    document.getElementById('vehicleModel').value = extractVehicleModel(cleanVehicleDesc);
+
+                    if (detectedMakeGroup === 'Other') {
+                        document.getElementById('customMakeInput').classList.remove('hidden');
+                        document.getElementById('customMakeInput').value = cleanVehicleDesc.toUpperCase();
+                    } else {
+                        document.getElementById('customMakeInput').classList.add('hidden');
+                    }
+                }
+
+                const groupedServices = parseAdditionalServicesBlock(rawText, detectedMakeGroup === 'Honda/Acura');
+                for (let i = 1; i <= 5; i++) {
+                    document.getElementById(`service${i}`).value = '';
+                    document.getElementById(`qty${i}`).value = 0;
+                }
+
+                setVisibleServiceSlots(Math.min(5, Math.max(3, groupedServices.length)));
+                groupedServices.slice(0, 5).forEach((entry, idx) => {
+                    const slot = idx + 1;
+                    document.getElementById(`service${slot}`).value = entry.name;
+                    document.getElementById(`qty${slot}`).value = entry.qty;
+                });
+
+                applyHondaSasRule();
+                recalculateKPI();
+                saveDraft();
+                showToast(`Auto-filled Ticket #${document.getElementById('ticketNumber').value || 'Report'}`);
+            } catch (err) {
+                console.error('Report auto-fill error:', err);
+                showToast('Report parsed with partial data — please verify fields', 'warning');
+            } finally {
+                closePasteModal();
+            }
         }
 
         // =========================================================================
