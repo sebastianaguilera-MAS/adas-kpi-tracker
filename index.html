@@ -16,6 +16,9 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
+    <!-- JSZip for bundling screenshots into a VIN-named ZIP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -632,6 +635,70 @@
             </form>
         </section>
 
+        <!-- Auto Email Generator & Clipboard Screenshots (Between Form & Today's Log) -->
+        <section id="mainEmailGeneratorSection" class="w-full rounded-2xl bg-[#190a0a]/95 border border-emerald-500/30 shadow-2xl overflow-hidden">
+            <div class="px-5 sm:px-6 py-4 bg-[#220d0d] border-b border-[#4a1c1c] flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center font-bold">
+                        <i class="fa-solid fa-envelope-open-text"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold uppercase tracking-wider text-white">Auto Email Generator (Additional Services)</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Uses session notes from Auto-Fill in Log New Ticket Entry to draft your proof email &amp; attach clipboard screenshots</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="generateMainEmail()" class="px-3.5 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-400/50 text-xs sm:text-sm font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Generate from Notes
+                    </button>
+                    <button type="button" onclick="copyMainEmail()" class="px-3.5 py-2 rounded-xl bg-[#240e0e] hover:bg-[#331414] text-slate-100 border border-[#592424] text-xs sm:text-sm font-bold transition cursor-pointer">
+                        <i class="fa-regular fa-copy mr-1.5 text-[#ff6b4a]"></i>Copy Email
+                    </button>
+                    <button type="button" id="toggleMainEmailBtn" onclick="toggleMainEmailSection()" class="px-3.5 py-2 rounded-xl bg-[#2e1212] hover:bg-[#3d1818] text-slate-100 border border-[#592424] text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <span id="toggleMainEmailLabel">Expand</span>
+                        <i id="mainEmailBodyChevron" class="fa-solid fa-chevron-down text-xs text-slate-300 transition-transform"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="mainEmailGeneratorBody" class="hidden p-5 sm:p-6 space-y-5">
+                <div class="space-y-2">
+                    <label for="mainEmailSubject" class="block text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                        <i class="fa-solid fa-paper-plane mr-1"></i>Generated Email Draft
+                    </label>
+                    <input type="text" id="mainEmailSubject" placeholder="Email Subject line..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#100505] border border-[#4a1c1c] focus:border-emerald-400 text-slate-100 font-semibold text-xs sm:text-sm outline-none">
+                    <textarea id="mainEmailBody" rows="8" placeholder="Use Auto-Fill from Report in Log New Ticket Entry, then click 'Generate from Notes' to draft the additional services email..." class="w-full p-3.5 rounded-xl bg-[#100505] border border-[#4a1c1c] focus:border-emerald-400 text-slate-100 font-mono text-xs sm:text-sm leading-relaxed outline-none"></textarea>
+                </div>
+
+                <!-- Collapsible Screenshots from Clipboard Area -->
+                <div class="rounded-xl bg-[#120606] border border-[#4a1c1c] overflow-hidden">
+                    <button type="button" onclick="toggleMainScreenshotArea()" class="w-full px-4 py-3 bg-[#1a0808] hover:bg-[#240c0c] flex items-center justify-between gap-2 transition cursor-pointer">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300 flex items-center gap-2">
+                            <i class="fa-solid fa-images"></i>
+                            <span>Screenshots from Clipboard</span>
+                            <span id="mainScreenshotCountBadge" class="px-2 py-0.5 rounded-full bg-[#240e0e] border border-[#592424] text-slate-200 font-mono text-[10px]">0</span>
+                        </span>
+                        <i id="mainScreenshotChevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
+                    </button>
+
+                    <div id="mainScreenshotPanel" class="hidden p-4 border-t border-[#3d1717] space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-[11px] text-slate-400">Paste screenshots below, pick the matching <strong class="text-amber-300">service</strong> for each image, then click <strong class="text-sky-300">Copy</strong> for Gmail or <strong class="text-emerald-300">Download All (ZIP)</strong> to save as <code class="font-mono text-slate-300">VIN.zip</code>.</p>
+                            <button type="button" onclick="downloadAllMainScreenshots()" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-400/40 text-[11px] font-bold transition cursor-pointer">
+                                <i class="fa-solid fa-file-zipper mr-1"></i>Download All (ZIP)
+                            </button>
+                        </div>
+                        <div id="mainScreenshotPasteZone" tabindex="0" onpaste="handleMainScreenshotPaste(event)" class="p-4 rounded-xl border-2 border-dashed border-sky-500/40 bg-[#0d0404] hover:border-sky-400 focus:border-sky-400 focus:outline-none text-center transition cursor-pointer">
+                            <i class="fa-regular fa-paste text-sky-400 text-xl mb-1.5"></i>
+                            <p class="text-xs font-bold text-slate-200">Click here and press <kbd class="px-1.5 py-0.5 rounded bg-[#240e0e] border border-[#592424] font-mono text-[10px]">Ctrl+V</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-[#240e0e] border border-[#592424] font-mono text-[10px]">Cmd+V</kbd> to paste a screenshot</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Screenshots stay attached for this browser session so you can copy straight into Gmail or download as PNG files.</p>
+                        </div>
+                        <div id="mainScreenshotsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Today's Logged Sessions Table -->
         <section class="w-full rounded-2xl bg-[#190a0a]/95 border border-[#4a1c1c] shadow-2xl overflow-hidden">
             <div class="px-5 sm:px-6 py-4 bg-[#220d0d] border-b border-[#4a1c1c] flex flex-wrap items-center justify-between gap-3">
@@ -769,6 +836,37 @@
                         </button>
                     </div>
                     <textarea id="sessionDetailsNotesInput" rows="7" placeholder="No notes saved for this session yet. Notes are automatically saved when you paste a report via Auto-Fill, or you can type notes here..." class="w-full p-3.5 rounded-xl bg-[#100505] border border-[#592424] focus:border-[#ff5520] text-slate-100 font-mono text-xs sm:text-sm outline-none"></textarea>
+                </div>
+
+                <!-- Saved Generated Email Draft -->
+                <div id="sessionDetailsEmailSection" class="hidden p-4 rounded-xl bg-[#120606] border border-emerald-500/30 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-envelope-open-text"></i>
+                            <span>Saved Email Draft</span>
+                        </span>
+                        <button type="button" onclick="copySessionDetailsEmail()" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-200 border border-emerald-400/40 text-xs font-bold transition cursor-pointer">
+                            <i class="fa-regular fa-copy mr-1"></i>Copy Email
+                        </button>
+                    </div>
+                    <div id="sessionDetailsEmailSubject" class="text-xs font-bold text-white bg-[#190a0a] border border-[#3d1717] rounded-lg px-3 py-2"></div>
+                    <textarea id="sessionDetailsEmailBody" rows="6" readonly class="w-full p-3 rounded-xl bg-[#100505] border border-[#3d1717] text-slate-200 font-mono text-xs leading-relaxed outline-none"></textarea>
+                </div>
+
+                <!-- Saved Screenshots ZIP (Auto-deletes at midnight) -->
+                <div id="sessionDetailsZipSection" class="hidden p-4 rounded-xl bg-[#120606] border border-sky-500/30 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-300 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-zipper"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div id="sessionDetailsZipName" class="text-xs sm:text-sm font-mono font-bold text-white truncate">screenshots.zip</div>
+                            <div class="text-[11px] text-slate-400">Saved for today &bull; Automatically deleted at midnight</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="downloadSessionDetailsZip()" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition cursor-pointer shrink-0">
+                        <i class="fa-solid fa-download mr-1"></i>Download ZIP
+                    </button>
                 </div>
 
                 <div class="flex justify-end gap-3 pt-1">
@@ -1819,8 +1917,9 @@
                 try {
                     const prevTickets = JSON.parse(safeStorageGet(STORAGE_KEYS.TICKETS) || '[]');
                     if (Array.isArray(prevTickets) && prevTickets.length > 0) {
-                        syncWeeklyArchive(storedDate, prevTickets);
-                        safeStorageSet(STORAGE_KEYS.YESTERDAY, JSON.stringify({ date: storedDate, tickets: prevTickets }));
+                        const strippedPrev = prevTickets.map(({ screenshotsZipBase64, screenshotsZipName, ...rest }) => rest);
+                        syncWeeklyArchive(storedDate, strippedPrev);
+                        safeStorageSet(STORAGE_KEYS.YESTERDAY, JSON.stringify({ date: storedDate, tickets: strippedPrev }));
                     }
                 } catch { /* ignore */ }
                 tickets = [];
@@ -2171,12 +2270,9 @@
                     return `<div class="p-3 rounded-xl bg-[#120606] border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
                             <div class="font-bold text-white"><span class="font-mono text-amber-300">#${escapeHtml(m.ticketNumber)}</span> &bull; ${escapeHtml(m.vehicleMake)}${m.vehicleModel ? ` (${escapeHtml(m.vehicleModel)})` : ''}</div>
-                            <div class="text-slate-300 mt-0.5">${escapeHtml(m._shiftDate)} &bull; ${escapeHtml(m.ticketType)} &bull; ${escapeHtml(svcs.join(', ') || 'Scan Only')}</div>
+                            <div class="text-slate-400 mt-0.5">${escapeHtml(m._shiftDate || '')} &bull; ${escapeHtml(m.status || '')} &bull; ${escapeHtml(svcs.join(', ') || 'Scan Only')}</div>
                         </div>
-                        <div class="text-right font-mono">
-                            <div class="font-bold text-emerald-300">${escapeHtml(m.status)}</div>
-                            <div class="text-[#ff6b4a] font-bold">${Number(m.earnedPts || 0).toFixed(2)} pts</div>
-                        </div>
+                        <div class="font-mono font-bold text-amber-300">${Number(m.earnedPts || 0).toFixed(2)} pts</div>
                     </div>`;
                 }).join('');
             }
@@ -2195,7 +2291,27 @@
             commitTicketSave(ticketData, editingId);
         }
 
-        function handleFormSubmit(event) {
+        async function buildScreenshotsZipBase64(vin) {
+            if (!mainScreenshotsList.length || typeof JSZip === 'undefined') return null;
+            try {
+                const zip = new JSZip();
+                for (let idx = 0; idx < mainScreenshotsList.length; idx++) {
+                    const item = mainScreenshotsList[idx];
+                    const filename = buildScreenshotFilename(vin, item.service, idx);
+                    const base64Data = String(item.dataUrl || '').split(',')[1];
+                    if (base64Data) zip.file(filename, base64Data, { base64: true });
+                }
+                const zipBase64 = await zip.generateAsync({ type: 'base64' });
+                return {
+                    name: `${sanitizeFilenamePart(vin || 'NO_VIN')}.zip`,
+                    base64: zipBase64
+                };
+            } catch {
+                return null;
+            }
+        }
+
+        async function handleFormSubmit(event) {
             event.preventDefault();
             try {
                 const editingId = document.getElementById('editingTicketId').value;
@@ -2226,6 +2342,8 @@
                     }
                 }
 
+                const zipBundle = mainScreenshotsList.length > 0 ? await buildScreenshotsZipBase64(vin || getCurrentEmailVin()) : null;
+
                 const ticketData = {
                     id: editingId || ('tkt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
                     ticketType, ticketNumber, vehicleMake, vehicleModel, makeSelect, makeWeightB, vin,
@@ -2237,6 +2355,10 @@
                     status,
                     earnedPts: Number(earnedPts.toFixed(2)),
                     notes: notes || (existingTicket ? existingTicket.notes || '' : ''),
+                    emailSubject: (document.getElementById('mainEmailSubject')?.value || '').trim() || (existingTicket?.emailSubject || ''),
+                    emailBody: (document.getElementById('mainEmailBody')?.value || '').trim() || (existingTicket?.emailBody || ''),
+                    screenshotsZipName: zipBundle ? zipBundle.name : (existingTicket?.screenshotsZipName || ''),
+                    screenshotsZipBase64: zipBundle ? zipBundle.base64 : (existingTicket?.screenshotsZipBase64 || ''),
                     createdAt: createdAtIso,
                     updatedAt: new Date().toISOString()
                 };
@@ -2275,6 +2397,7 @@
             }
             setVisibleServiceSlots(3);
             safeStorageRemove(STORAGE_KEYS.DRAFT);
+            clearMainEmailGenerator();
             recalculateKPI();
             if (!skipToast) showToast('Form cleared');
         }
@@ -2541,13 +2664,16 @@
             const paceEl = document.getElementById('statHourlyPace');
             if (paceEl) {
                 let pace = 0;
-                if (activeCount > 0 && earliestTs !== null) {
+                if (activeCount === 1 && !endDayTimestamp) {
+                    pace = earnedPts;
+                    paceEl.title = 'First ticket logged — Pace equals this ticket\'s KPI pts until the next ticket or End Day';
+                } else if (activeCount > 0 && earliestTs !== null) {
                     const effectiveEndTs = (endDayTimestamp && endDayTimestamp >= earliestTs)
                         ? endDayTimestamp
                         : (latestTs !== null ? latestTs : earliestTs);
                     const rawHours = Math.max(0, (effectiveEndTs - earliestTs) / 3600000);
                     const adjustedHours = lunchBreakDeducted ? Math.max(0, rawHours - 1) : rawHours;
-                    // Fall back to at least 1/6 hr (10 min) so a single ticket or rapid pair doesn't divide by zero
+                    // Fall back to at least 1/6 hr (10 min) so rapid back-to-back tickets don't divide by zero
                     const effectiveHours = Math.max(adjustedHours, 1 / 6);
                     pace = earnedPts / effectiveHours;
                     const endLabel = endDayTimestamp ? 'End Day' : 'latest ticket';
@@ -2736,6 +2862,7 @@
                 const isApptFormat = /Appointment Time:/i.test(rawText) && /Session\s*#/i.test(rawText) && /Session Status:/i.test(rawText);
 
                 if (document.getElementById('ticketNotesHidden')) document.getElementById('ticketNotesHidden').value = rawText.trim();
+                generateMainEmail(true);
 
                 const sessionMatch = rawText.match(/Session\s*[:#]\s*([A-Z0-9-]+)/i) || rawText.match(/Ticket\s*#\s*([A-Z0-9-]+)/i);
                 if (sessionMatch) {
@@ -3206,7 +3333,9 @@
             const avgPts = activeCount > 0 ? (earnedPts / activeCount) : 0;
             const refEndTs = (!isPreviewOnly && endDayTimestamp) ? endDayTimestamp : nowTs;
             let rawHours = 0, adjustedHours = 0, pace = 0;
-            if (activeCount > 0 && earliestTs !== null) {
+            if (activeCount === 1 && isPreviewOnly) {
+                pace = earnedPts;
+            } else if (activeCount > 0 && earliestTs !== null) {
                 rawHours = Math.max(0, (refEndTs - earliestTs) / 3600000);
                 adjustedHours = lunchBreakDeducted ? Math.max(0, rawHours - 1) : rawHours;
                 pace = earnedPts / Math.max(adjustedHours, 1 / 6);
@@ -3286,86 +3415,425 @@
         // =========================================================================
         const nhtsaVinCache = new Map();
         const wikiVehiclePhotoCache = new Map();
+        const mainScreenshotsList = [];
         let activeSessionDetailsId = null;
 
-        async function fetchWikipediaVehiclePhoto(year, make, model) {
-            const cleanMake = String(make || '').split('/')[0].trim();
-            const cleanModel = String(model || '').replace(/^\b(?:19|20)\d{2}\b\s*/i, '').trim();
-            const query = [year, cleanMake, cleanModel].filter(Boolean).join(' ').trim();
-            const fallbackQuery = [cleanMake, cleanModel].filter(Boolean).join(' ').trim();
-            if (!fallbackQuery) return null;
+        function toggleMainEmailSection() {
+            const body = document.getElementById('mainEmailGeneratorBody');
+            const chevron = document.getElementById('mainEmailBodyChevron');
+            const label = document.getElementById('toggleMainEmailLabel');
+            if (!body) return;
+            const willOpen = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !willOpen);
+            if (chevron) chevron.style.transform = willOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            if (label) label.textContent = willOpen ? 'Collapse' : 'Expand';
+        }
 
-            const cacheKey = query.toUpperCase();
-            if (wikiVehiclePhotoCache.has(cacheKey)) return wikiVehiclePhotoCache.get(cacheKey);
+        function toggleMainScreenshotArea() {
+            const panel = document.getElementById('mainScreenshotPanel');
+            const chevron = document.getElementById('mainScreenshotChevron');
+            if (!panel) return;
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
+            if (chevron) chevron.style.transform = willOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            if (willOpen) {
+                setTimeout(() => document.getElementById('mainScreenshotPasteZone')?.focus(), 50);
+            }
+        }
 
-            const tryCommonsSearch = async (term) => {
-                const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(term)}&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=640&format=json&origin=*`;
-                const res = await fetch(url);
-                if (!res.ok) return null;
-                const data = await res.json();
-                const pages = Object.values(data?.query?.pages || {});
-                const badWords = /(logo|icon|badge|emblem|diagram|interior|dashboard|engine|wheel|chart|map|flag|svg)/i;
-                const match = pages
-                    .sort((a, b) => (a.index || 0) - (b.index || 0))
-                    .find(p => {
-                        const info = p?.imageinfo?.[0];
-                        const mime = String(info?.mime || '');
-                        const title = String(p?.title || '');
-                        return info?.thumburl && /image\/(jpeg|jpg|png|webp)/i.test(mime) && !badWords.test(title);
-                    });
-                return match?.imageinfo?.[0]?.thumburl || null;
-            };
+        function renderMainScreenshots() {
+            const grid = document.getElementById('mainScreenshotsGrid');
+            const badge = document.getElementById('mainScreenshotCountBadge');
+            if (badge) badge.textContent = String(mainScreenshotsList.length);
+            if (!grid) return;
+            if (!mainScreenshotsList.length) {
+                grid.innerHTML = '';
+                return;
+            }
+            const serviceOptions = getAvailableScreenshotServices();
+            const currentVin = getCurrentEmailVin();
+            grid.innerHTML = mainScreenshotsList.map((item, idx) => {
+                const selectedSvc = item.service || serviceOptions[0] || 'Service';
+                item.service = selectedSvc;
+                const displayFileName = buildScreenshotFilename(currentVin, selectedSvc, idx);
+                const optionsHtml = serviceOptions.map(svc =>
+                    `<option value="${escapeHtml(svc)}" ${svc === selectedSvc ? 'selected' : ''}>${escapeHtml(svc)}</option>`
+                ).join('');
+                return `
+                <div class="relative rounded-xl overflow-hidden border border-[#4a1c1c] bg-[#0a0303]">
+                    <img src="${item.dataUrl}" alt="${escapeHtml(displayFileName)}" class="w-full h-40 object-contain bg-black/50">
+                    <div class="px-2.5 py-2 bg-[#190a0a] border-t border-[#3d1717] space-y-1.5 text-[11px]">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-slate-300 truncate" title="${escapeHtml(displayFileName)}">${escapeHtml(displayFileName)}</span>
+                            <button type="button" onclick="removeMainScreenshot(${idx})" title="Remove screenshot" class="px-1.5 py-0.5 rounded text-rose-400 hover:text-rose-200 font-bold cursor-pointer shrink-0">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <select onchange="updateMainScreenshotService(${idx}, this.value)" aria-label="Select service for screenshot" class="flex-1 min-w-0 px-2 py-1 rounded bg-[#100505] border border-[#592424] focus:border-emerald-400 text-slate-100 text-[11px] font-semibold outline-none">
+                                ${optionsHtml}
+                            </select>
+                            <button type="button" onclick="copyMainScreenshotToClipboard(${idx})" title="Copy image straight to Gmail" class="px-2 py-1 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/40 font-bold cursor-pointer shrink-0">
+                                <i class="fa-regular fa-copy mr-1"></i>Copy
+                            </button>
+                            <button type="button" onclick="downloadMainScreenshot(${idx})" title="Save as PNG file" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/40 font-bold cursor-pointer shrink-0">
+                                <i class="fa-solid fa-download mr-1"></i>PNG
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
 
-            const tryTitle = async (title) => {
-                const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
-                const res = await fetch(url);
-                if (!res.ok) return null;
-                const data = await res.json();
-                return data?.thumbnail?.source || data?.originalimage?.source || null;
-            };
+        function sanitizeFilenamePart(str) {
+            return String(str || '').trim().replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+        }
 
-            const trySearch = async (term) => {
-                const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(term)}&format=json&origin=*&srlimit=1`;
-                const res = await fetch(url);
-                if (!res.ok) return null;
-                const data = await res.json();
-                const hit = data?.query?.search?.[0]?.title;
-                return hit ? await tryTitle(hit) : null;
-            };
+        function getCurrentEmailVin() {
+            const notes = document.getElementById('ticketNotesHidden')?.value || '';
+            const vinInNotes = notes.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
+            if (vinInNotes) return vinInNotes[1].toUpperCase();
+            const formVin = document.getElementById('vinInput')?.value?.trim().toUpperCase();
+            if (formVin && formVin.length >= 8) return formVin;
+            return 'NO_VIN';
+        }
 
-            // 1. Prefer exact Year + Make + Model photo on Wikimedia Commons
-            let imgUrl = query !== fallbackQuery ? await tryCommonsSearch(query) : null;
-            // 2. Fallback to Wikipedia page summary / search
-            if (!imgUrl) imgUrl = await tryTitle(fallbackQuery);
-            if (!imgUrl && query !== fallbackQuery) imgUrl = await trySearch(query);
-            if (!imgUrl) imgUrl = await trySearch(fallbackQuery);
+        function getAvailableScreenshotServices() {
+            const detected = new Set();
+            const notes = document.getElementById('ticketNotesHidden')?.value || '';
+            const addMatch = notes.match(/ADDITIONAL SERVICES:\s*([\s\S]*?)(?:\n[A-Z][A-Z\s]{4,}\n-{3,}|$)/i);
+            if (addMatch) {
+                addMatch[1].split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).forEach(block => {
+                    const u = block.toUpperCase();
+                    if (u.startsWith('CALIBRATION')) {
+                        const sysMatch = block.match(/System:\s*(.+)/i);
+                        detected.add(sysMatch ? sysMatch[1].trim() : 'ADAS Calibration');
+                    } else if (u.startsWith('SAS RESET') || /\bSAS\b/.test(u)) {
+                        detected.add('SAS Reset');
+                    } else if (u.startsWith('SWS RESET') || /\bSWS\b/.test(u)) {
+                        detected.add('SWS Reset');
+                    } else if (u.startsWith('PROGRAMMING')) {
+                        const modMatch = block.match(/Module\s*Name:\s*(.+)/i);
+                        detected.add(modMatch ? modMatch[1].trim() : 'Programming');
+                    } else if (u.startsWith('INITIALIZATION')) {
+                        const sysMatch = block.match(/System:\s*(.+)/i);
+                        detected.add(sysMatch ? sysMatch[1].trim() : 'Initialization');
+                    } else if (u.includes('ALL SENSOR LEARN')) {
+                        detected.add('All Sensor Learn');
+                    }
+                });
+            }
+            if (detected.size === 0) {
+                detected.add('Pre-Post Scan');
+            }
+            return Array.from(detected);
+        }
 
-            wikiVehiclePhotoCache.set(cacheKey, imgUrl || null);
-            return imgUrl || null;
+        function buildScreenshotFilename(vin, service, index) {
+            const safeVin = sanitizeFilenamePart(vin || 'NO_VIN');
+            const safeSvc = sanitizeFilenamePart(service || 'Service');
+            const base = `${safeVin}_${safeSvc}`;
+            // Count how many earlier screenshots share the exact same VIN + service
+            let dupCount = 0;
+            for (let i = 0; i < index; i++) {
+                const prev = mainScreenshotsList[i];
+                if (prev && sanitizeFilenamePart(prev.service || 'Service') === safeSvc) dupCount++;
+            }
+            return dupCount > 0 ? `${base}_${dupCount + 1}.png` : `${base}.png`;
+        }
+
+        function updateMainScreenshotService(index, newService) {
+            if (!mainScreenshotsList[index]) return;
+            mainScreenshotsList[index].service = newService;
+            mainScreenshotsList[index].name = buildScreenshotFilename(getCurrentEmailVin(), newService, index);
+            renderMainScreenshots();
+        }
+
+        function reassignMainScreenshotNames() {
+            if (!mainScreenshotsList.length) return;
+            const availableServices = getAvailableScreenshotServices();
+            const currentVin = getCurrentEmailVin();
+            mainScreenshotsList.forEach((item, idx) => {
+                if (!item.service || !availableServices.includes(item.service)) {
+                    item.service = availableServices[idx % availableServices.length] || 'Pre-Post Scan';
+                }
+                item.name = buildScreenshotFilename(currentVin, item.service, idx);
+            });
+            renderMainScreenshots();
+        }
+
+        function removeMainScreenshot(index) {
+            if (index < 0 || index >= mainScreenshotsList.length) return;
+            mainScreenshotsList.splice(index, 1);
+            renderMainScreenshots();
+            showToast('Removed screenshot', 'info');
+        }
+
+        function clearMainEmailGenerator() {
+            const subjectEl = document.getElementById('mainEmailSubject');
+            const bodyEl = document.getElementById('mainEmailBody');
+            if (subjectEl) subjectEl.value = '';
+            if (bodyEl) bodyEl.value = '';
+            mainScreenshotsList.length = 0;
+            renderMainScreenshots();
+        }
+
+        function generateMainEmail(silent = false) {
+            const notes = (document.getElementById('ticketNotesHidden')?.value || '').trim();
+            const subjectEl = document.getElementById('mainEmailSubject');
+            const bodyEl = document.getElementById('mainEmailBody');
+            if (!subjectEl || !bodyEl) return;
+
+            if (!notes) {
+                if (!silent) showToast('Use Auto-Fill from Report in Log New Ticket Entry first', 'warning');
+                return;
+            }
+
+            const addMatch = notes.match(/ADDITIONAL SERVICES:\s*([\s\S]*?)(?:\n[A-Z][A-Z\s]{4,}\n-{3,}|$)/i);
+            if (!addMatch || !addMatch[1].trim()) {
+                subjectEl.value = '';
+                bodyEl.value = '';
+                if (!silent) showToast('No additional services found in Technician Recommendations', 'info');
+                return;
+            }
+
+            const roMatch = notes.match(/RO\s*#\s*:?\s*([A-Z0-9-]+)/i);
+            const roNum = roMatch ? roMatch[1].trim() : '';
+
+            const vehicleMatch = notes.match(/Vehicle:\s*(.+)/i);
+            let vehicleText = '';
+            let vinText = '';
+            if (vehicleMatch) {
+                const line = vehicleMatch[1].trim();
+                const vm = line.match(/\(([A-HJ-NPR-Z0-9]{17})\)/i);
+                if (vm) vinText = vm[1].toUpperCase();
+                vehicleText = line.replace(/\([^)]*\)/g, '').trim();
+            }
+            if (!vinText) {
+                const fallbackVin = notes.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
+                if (fallbackVin) vinText = fallbackVin[1].toUpperCase();
+            }
+
+            const detailLines = [];
+            const summaryServices = [];
+            if (vehicleText) detailLines.push(`- Vehicle: ${vehicleText}`);
+            if (vinText) detailLines.push(`- VIN: ${vinText}`);
+
+            let lastReason = '';
+            const blocks = addMatch[1].split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+            blocks.forEach(block => {
+                const u = block.toUpperCase();
+                const reasonMatch = block.match(/Reason:\s*(.+)/i);
+                const notesMatch = block.match(/Notes:\s*(.+)/i);
+                const reason = reasonMatch ? reasonMatch[1].trim() : (notesMatch ? notesMatch[1].trim() : lastReason);
+                if (reasonMatch) lastReason = reason;
+
+                if (u.startsWith('CALIBRATION')) {
+                    const sysMatch = block.match(/System:\s*(.+)/i);
+                    const sys = sysMatch ? sysMatch[1].trim() : 'ADAS System';
+                    summaryServices.push(`${sys} calibration`);
+                    detailLines.push(`- ${sys}: Calibration completed successfully${reason ? ` (Justification: ${reason})` : ''}`);
+                } else if (u.startsWith('SAS RESET') || /\bSAS\b/.test(u)) {
+                    summaryServices.push('SAS reset');
+                    detailLines.push(`- SAS (Steering Angle Sensor): Reset completed successfully${reason ? ` (Justification: ${reason})` : ''}`);
+                } else if (u.startsWith('SWS RESET') || /\bSWS\b/.test(u)) {
+                    summaryServices.push('SWS reset');
+                    detailLines.push(`- SWS (Seat Weight Sensor): Reset completed successfully${reason ? ` (Justification: ${reason})` : ''}`);
+                } else if (u.startsWith('PROGRAMMING')) {
+                    const modMatch = block.match(/Module\s*Name:\s*(.+)/i);
+                    const modName = modMatch ? modMatch[1].trim() : '';
+                    const itemJustification = notesMatch ? notesMatch[1].trim() : reason;
+                    summaryServices.push(modName ? `${modName} programming` : 'module programming');
+                    detailLines.push(`- Programming of ${modName || 'N/A'} - Completed successfully${itemJustification ? ` (Justification: ${itemJustification})` : ''}`);
+                } else if (u.startsWith('INITIALIZATION')) {
+                    const sysMatch = block.match(/System:\s*(.+)/i);
+                    const sysName = sysMatch ? sysMatch[1].trim() : '';
+                    const itemJustification = notesMatch ? notesMatch[1].trim() : reason;
+                    summaryServices.push(sysName ? `${sysName} initialization` : 'initialization');
+                    detailLines.push(`- Initialization of ${sysName || 'N/A'} - Completed successfully${itemJustification ? ` (Justification: ${itemJustification})` : ''}`);
+                } else if (u.includes('ALL SENSOR LEARN')) {
+                    summaryServices.push('All Sensor Learn');
+                    detailLines.push(`- All Sensor Learn: Completed successfully${reason ? ` (Justification: ${reason})` : ''}`);
+                }
+            });
+
+            if (summaryServices.length === 0) {
+                subjectEl.value = '';
+                bodyEl.value = '';
+                if (!silent) showToast('No additional services found in Technician Recommendations', 'info');
+                return;
+            }
+
+            const subjectParts = ['Additional Services Confirmation'];
+            if (vehicleText) subjectParts.push(vehicleText);
+            if (roNum) subjectParts.push(`RO# ${roNum}`);
+            subjectEl.value = subjectParts.join(' - ');
+
+            const svcIntro = summaryServices.join(' and ');
+
+            bodyEl.value = [
+                'Hi Team,',
+                '',
+                `Please find attached the screenshots confirming the successful completion of the ${svcIntro}${vehicleText ? ` for the ${vehicleText}` : ''}${vinText ? ` (VIN: ${vinText})` : ''}.`,
+                '',
+                'Diagnostic & Calibration Details:',
+                '',
+                ...detailLines,
+                '',
+                'Please upload these documents to the CCC ONE file for insurance proof.',
+                '',
+                'Please let me know if you need any additional information!',
+                '',
+                'Best regards,'
+            ].join('\n');
+
+            reassignMainScreenshotNames();
+            if (!silent) showToast('Generated email draft from session notes');
+        }
+
+        function copyMainEmail() {
+            const subject = (document.getElementById('mainEmailSubject')?.value || '').trim();
+            const body = (document.getElementById('mainEmailBody')?.value || '').trim();
+            if (!body) return showToast('Generate an email draft first', 'warning');
+            const fullText = subject ? `Subject: ${subject}\n\n${body}` : body;
+            copyTextToClipboard(fullText, 'Copied email draft to clipboard');
+        }
+
+        function handleMainScreenshotPaste(event) {
+            const items = event.clipboardData?.items;
+            if (!items) return;
+            let added = 0;
+            const availableServices = getAvailableScreenshotServices();
+            for (const item of items) {
+                if (item.type && item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (!file) continue;
+                    added++;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const defaultSvc = availableServices[mainScreenshotsList.length % availableServices.length] || 'Service';
+                        mainScreenshotsList.push({
+                            name: `screenshot_${mainScreenshotsList.length + 1}.png`,
+                            service: defaultSvc,
+                            dataUrl: e.target.result,
+                            blob: file
+                        });
+                        renderMainScreenshots();
+                        showToast('Screenshot saved — pick its service, copy for Gmail, or Download All (ZIP)');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+            if (added > 0) event.preventDefault();
+        }
+
+        async function copyMainScreenshotToClipboard(index) {
+            const item = mainScreenshotsList[index];
+            if (!item) return;
+            try {
+                let pngBlob = item.blob;
+                if (!pngBlob || pngBlob.type !== 'image/png') {
+                    const img = new Image();
+                    img.src = item.dataUrl;
+                    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth;
+                    canvas.height = img.naturalHeight;
+                    canvas.getContext('2d').drawImage(img, 0, 0);
+                    pngBlob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+                }
+                if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+                    showToast(`Copied ${item.name} — paste (Ctrl+V) directly into Gmail!`);
+                } else {
+                    showToast('Your browser blocked image copy — use PNG download instead', 'warning');
+                }
+            } catch {
+                showToast('Could not copy image — click PNG to download & attach in Gmail', 'warning');
+            }
+        }
+
+        function downloadMainScreenshot(index) {
+            const item = mainScreenshotsList[index];
+            if (!item) return;
+            const vin = getCurrentEmailVin();
+            const filename = buildScreenshotFilename(vin, item.service, index);
+            const a = document.createElement('a');
+            a.href = item.dataUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`Downloaded ${filename}`);
+        }
+
+        async function downloadAllMainScreenshots() {
+            if (!mainScreenshotsList.length) return showToast('No screenshots to download yet', 'info');
+            const vin = getCurrentEmailVin();
+            if (typeof JSZip === 'undefined') {
+                mainScreenshotsList.forEach((_, idx) => setTimeout(() => downloadMainScreenshot(idx), idx * 150));
+                return;
+            }
+            try {
+                const zip = new JSZip();
+                for (let idx = 0; idx < mainScreenshotsList.length; idx++) {
+                    const item = mainScreenshotsList[idx];
+                    const filename = buildScreenshotFilename(vin, item.service, idx);
+                    const base64Data = String(item.dataUrl || '').split(',')[1];
+                    if (base64Data) zip.file(filename, base64Data, { base64: true });
+                }
+                const content = await zip.generateAsync({ type: 'blob' });
+                const zipName = `${sanitizeFilenamePart(vin)}.zip`;
+                const url = URL.createObjectURL(content);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = zipName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(`Downloaded ${zipName} (${mainScreenshotsList.length} screenshot${mainScreenshotsList.length === 1 ? '' : 's'})`);
+            } catch (err) {
+                console.error('ZIP error:', err);
+                showToast('Unable to create ZIP — downloading PNGs individually', 'warning');
+                mainScreenshotsList.forEach((_, idx) => setTimeout(() => downloadMainScreenshot(idx), idx * 150));
+            }
+        }
+
+        function closeSessionDetailsModal() {
+            document.getElementById('sessionDetailsModal')?.classList.add('hidden');
+            activeSessionDetailsId = null;
         }
 
         function extractAdasFromVpic(row) {
             const fields = [
-                ['Forward Collision Warning', 'ForwardCollisionWarning'],
-                ['Lane Departure Warning', 'LaneDepartureWarning'],
-                ['Lane Keep Assist', 'LaneKeepSystem'],
-                ['Blind Spot Monitoring', 'BlindSpotMon'],
-                ['Adaptive Cruise Control', 'AdaptiveCruiseControl'],
-                ['Automatic Emergency Braking', 'CIB'],
-                ['Rear Cross Traffic Alert', 'RearCrossTrafficAlert'],
-                ['Backup Camera', 'RearVisibilitySystem'],
-                ['Park Assist', 'ParkAssist'],
-                ['Pedestrian Automatic Emergency Braking', 'PedestrianAutomaticEmergencyBraking']
+                ['AdaptiveCruiseControl', 'Adaptive Cruise Control'],
+                ['ForwardCollisionWarning', 'Forward Collision Warning'],
+                ['LaneDepartureWarning', 'Lane Departure Warning'],
+                ['LaneKeepSystem', 'Lane Keep Assist'],
+                ['BlindSpotMon', 'Blind Spot Monitoring'],
+                ['BlindSpotIntervention', 'Blind Spot Intervention'],
+                ['AutomaticEmergencyBraking', 'Automatic Emergency Braking'],
+                ['PedestrianAutomaticEmergencyBraking', 'Pedestrian AEB'],
+                ['RearCrossTrafficAlert', 'Rear Cross Traffic Alert'],
+                ['RearAutomaticEmergencyBraking', 'Rear Automatic Emergency Braking'],
+                ['ParkAssist', 'Park Assist'],
+                ['BackupCamera', 'Backup Camera'],
+                ['DynamicBrakeSupport', 'Dynamic Brake Support'],
+                ['CrashImminentBraking', 'Crash Imminent Braking'],
+                ['AutoReverseSystem', 'Auto Reverse System'],
+                ['DriverAttentionMonitor', 'Driver Attention Monitor'],
+                ['AdaptiveHeadlights', 'Adaptive Headlights'],
+                ['SemiautomaticHeadlampBeamSwitching', 'Auto High Beam'],
+                ['NightVision', 'Night Vision']
             ];
             const found = [];
-            fields.forEach(([label, key]) => {
-                const val = String(row[key] || '').trim();
-                if (val && !/^not applicable$/i.test(val) && !/^n\/a$/i.test(val)) {
-                    found.push({
-                        label,
-                        status: /standard/i.test(val) ? 'Standard' : (/optional/i.test(val) ? 'Optional' : val)
-                    });
-                }
+            fields.forEach(([key, label]) => {
+                const raw = String(row?.[key] || '').trim();
+                if (!raw || raw.toLowerCase() === 'not applicable') return;
+                if (raw.toLowerCase() === 'standard') found.push({ label, status: 'Standard' });
+                else if (raw.toLowerCase() === 'optional') found.push({ label, status: 'Optional' });
             });
             found.push({ label: 'Steering Angle Sensor', status: 'Standard' });
             found.push({ label: 'Seat Weight Sensor', status: 'Standard' });
@@ -3373,101 +3841,182 @@
         }
 
         async function fetchAdasForVin(vin) {
-            const normalizedVin = String(vin || '').trim().toUpperCase();
-            if (normalizedVin.length !== 17) return [];
-            if (nhtsaVinCache.has(normalizedVin)) return nhtsaVinCache.get(normalizedVin).adas || [];
-            const res = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(normalizedVin)}?format=json`);
-            if (!res.ok) throw new Error('vPIC request failed');
-            const data = await res.json();
-            const row = Array.isArray(data.Results) && data.Results[0] ? data.Results[0] : null;
+            const cleanVin = String(vin || '').trim().toUpperCase();
+            if (cleanVin.length !== 17) return [];
+            const resp = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/${encodeURIComponent(cleanVin)}?format=json`);
+            if (!resp.ok) throw new Error('NHTSA API error');
+            const data = await resp.json();
+            const row = data?.Results?.[0];
             if (!row) return [];
-            const info = { year: String(row.ModelYear || '').trim(), make: String(row.Make || '').trim(), model: String(row.Model || '').trim(), adas: extractAdasFromVpic(row) };
-            nhtsaVinCache.set(normalizedVin, info);
-            return info.adas;
+            nhtsaVinCache.set(cleanVin, {
+                year: String(row.ModelYear || '').trim(),
+                make: String(row.Make || '').trim(),
+                model: String(row.Model || '').trim()
+            });
+            return extractAdasFromVpic(row);
         }
 
-        function renderSessionDetailsAdas(adasList, statusText = '') {
-            const statusEl = document.getElementById('sessionDetailsAdasStatus');
-            const listEl = document.getElementById('sessionDetailsAdasList');
-            if (statusEl) statusEl.textContent = statusText;
-            if (!listEl) return;
-            if (!Array.isArray(adasList) || !adasList.length) {
-                listEl.innerHTML = `<span class="text-xs text-slate-400 italic">${escapeHtml(statusText || 'No ADAS equipment data returned by NHTSA vPIC for this VIN.')}</span>`;
-                return;
+        async function fetchWikipediaVehiclePhoto(year, make, model) {
+            const cleanYear = String(year || '').trim();
+            const cleanMake = String(make || '').split('/')[0].trim();
+            const cleanModel = String(model || '').replace(/^\b(?:19|20)\d{2}\b\s*/i, '').trim();
+            const cacheKey = [cleanYear, cleanMake, cleanModel].filter(Boolean).join(' ').trim().toUpperCase();
+            if (!cacheKey) return null;
+            if (wikiVehiclePhotoCache.has(cacheKey)) return wikiVehiclePhotoCache.get(cacheKey);
+
+            // 1. Try Wikimedia Commons search with exact Year + Make + Model
+            if (cleanYear && cleanMake && cleanModel) {
+                try {
+                    const q = `${cleanYear} ${cleanMake} ${cleanModel}`;
+                    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${encodeURIComponent(q)}&prop=imageinfo&iiprop=url|mime&iiurlwidth=400&format=json&origin=*`;
+                    const resp = await fetch(url);
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        const pages = Object.values(data?.query?.pages || {});
+                        const match = pages.find(p => {
+                            const title = String(p?.title || '').toLowerCase();
+                            const mime = String(p?.imageinfo?.[0]?.mime || '').toLowerCase();
+                            if (!mime.startsWith('image/jpeg') && !mime.startsWith('image/png')) return false;
+                            if (/(logo|diagram|interior|dashboard|engine|badge|icon|wheel|chart|map)/.test(title)) return false;
+                            return title.includes(cleanYear) && title.includes(cleanModel.toLowerCase().split(' ')[0]);
+                        });
+                        const thumbUrl = match?.imageinfo?.[0]?.thumburl || match?.imageinfo?.[0]?.url;
+                        if (thumbUrl) {
+                            wikiVehiclePhotoCache.set(cacheKey, thumbUrl);
+                            return thumbUrl;
+                        }
+                    }
+                } catch { /* fallback to Wikipedia summary */ }
             }
-            listEl.innerHTML = adasList.map(item => `
-                <span title="${escapeHtml(item.label)}: ${escapeHtml(item.status)} (NHTSA vPIC)" class="px-2.5 py-1 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 ${
-                    item.status === 'Standard' ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300' : 'bg-amber-500/15 border-amber-400/40 text-amber-300'
-                }">
-                    <i class="fa-solid ${item.status === 'Standard' ? 'fa-circle-check' : 'fa-circle-dot'} text-[10px]"></i>
-                    <span>${escapeHtml(item.label)}</span>
-                    <span class="text-[10px] opacity-80">${escapeHtml(item.status)}</span>
-                </span>
-            `).join('');
+
+            // 2. Fallback to Wikipedia page summary
+            const pageTitle = [cleanMake, cleanModel].filter(Boolean).join(' ').trim();
+            if (pageTitle) {
+                try {
+                    const resp = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle.replace(/\s+/g, '_'))}`);
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        const imgUrl = data?.thumbnail?.source || null;
+                        if (imgUrl) {
+                            wikiVehiclePhotoCache.set(cacheKey, imgUrl);
+                            return imgUrl;
+                        }
+                    }
+                } catch { /* ignore */ }
+            }
+
+            wikiVehiclePhotoCache.set(cacheKey, null);
+            return null;
         }
 
-        async function openSessionDetailsModal(ticketId) {
-            const t = tickets.find(item => item.id === ticketId);
+        async function openSessionDetailsModal(id) {
+            const t = tickets.find(item => item.id === id);
             if (!t) return;
-            activeSessionDetailsId = t.id;
+            activeSessionDetailsId = id;
 
-            document.getElementById('sessionDetailsTitle').innerHTML = `<i class="fa-solid fa-clipboard-check text-[#ff5520]"></i><span>Session #${escapeHtml(t.ticketNumber)}</span>`;
-            document.getElementById('sessionDetailsSubtitle').textContent = `${t.ticketType || 'Post/Pre scan'} • ${t.status || 'Completed'} • ${Number(t.earnedPts || 0).toFixed(2)} KPI pts`;
-            document.getElementById('sessionDetailsVehicleLabel').textContent = `${t.vehicleMake || 'Vehicle'}${t.vehicleModel ? ` ${t.vehicleModel}` : ''}`;
+            const titleEl = document.getElementById('sessionDetailsTitle');
+            const subEl = document.getElementById('sessionDetailsSubtitle');
+            const metaEl = document.getElementById('sessionDetailsMeta');
+            const notesEl = document.getElementById('sessionDetailsNotesInput');
+            const adasStatusEl = document.getElementById('sessionDetailsAdasStatus');
+            const adasListEl = document.getElementById('sessionDetailsAdasList');
             const photoWrap = document.getElementById('sessionDetailsVehiclePhotoWrap');
-            if (photoWrap) {
-                photoWrap.innerHTML = `<span class="text-[11px] text-cyan-300"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Loading photo...</span>`;
-            }
+            const photoLabel = document.getElementById('sessionDetailsVehicleLabel');
+
+            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-clipboard-list text-[#ff5520]"></i><span>Session #${escapeHtml(t.ticketNumber)}</span>`;
+            if (subEl) subEl.textContent = `${t.ticketType} • ${t.status} • ${Number(t.earnedPts || 0).toFixed(2)} KPI pts`;
+
             const svcs = [];
-            for (let i = 1; i <= 5; i++) if (t[`service${i}`] && (parseInt(t[`qty${i}`], 10) || 0) > 0) svcs.push(`${t[`service${i}`]} ×${t[`qty${i}`]}`);
-            document.getElementById('sessionDetailsMeta').innerHTML = `
-                <div><span class="text-slate-400 font-semibold">Vehicle:</span> <strong class="text-white">${escapeHtml(t.vehicleMake || '—')}${t.vehicleModel ? ` (${escapeHtml(t.vehicleModel)})` : ''}</strong></div>
-                <div><span class="text-slate-400 font-semibold">VIN:</span> <span class="font-mono text-cyan-300 font-bold">${escapeHtml(t.vin || '—')}</span></div>
-                <div><span class="text-slate-400 font-semibold">Services:</span> <span class="text-slate-200">${escapeHtml(svcs.join(', ') || 'Scan Only')}</span></div>
-                <div><span class="text-slate-400 font-semibold">Earned KPI:</span> <strong class="font-mono text-[#ff6b4a]">${Number(t.earnedPts || 0).toFixed(2)} pts</strong></div>
-            `;
-            document.getElementById('sessionDetailsNotesInput').value = t.notes || '';
+            for (let i = 1; i <= 5; i++) {
+                if (t[`service${i}`] && (t[`qty${i}`] || 0) > 0) svcs.push(`${t[`service${i}`]} ×${t[`qty${i}`]}`);
+            }
+            if (metaEl) {
+                metaEl.innerHTML = `
+                    <div class="text-white font-bold text-base">${escapeHtml(t.vehicleMake)}${t.vehicleModel ? ` <span class="text-slate-300 font-semibold">${escapeHtml(t.vehicleModel)}</span>` : ''}</div>
+                    <div class="font-mono text-xs text-slate-300">VIN: <strong class="text-white select-all">${escapeHtml(t.vin || '—')}</strong></div>
+                    <div class="text-xs text-slate-300">Services: <strong class="text-slate-100">${escapeHtml(svcs.join(', ') || 'Scan Only')}</strong></div>
+                `;
+            }
+            if (notesEl) notesEl.value = t.notes || '';
+
+            const emailSection = document.getElementById('sessionDetailsEmailSection');
+            const emailSubEl = document.getElementById('sessionDetailsEmailSubject');
+            const emailBodyEl = document.getElementById('sessionDetailsEmailBody');
+            if (emailSection && emailSubEl && emailBodyEl) {
+                if (t.emailBody) {
+                    emailSection.classList.remove('hidden');
+                    emailSubEl.textContent = t.emailSubject ? `Subject: ${t.emailSubject}` : 'Additional Services Email';
+                    emailBodyEl.value = t.emailBody;
+                } else {
+                    emailSection.classList.add('hidden');
+                    emailSubEl.textContent = '';
+                    emailBodyEl.value = '';
+                }
+            }
+
+            const zipSection = document.getElementById('sessionDetailsZipSection');
+            const zipNameEl = document.getElementById('sessionDetailsZipName');
+            if (zipSection && zipNameEl) {
+                if (t.screenshotsZipBase64 && t.screenshotsZipName) {
+                    zipSection.classList.remove('hidden');
+                    zipNameEl.textContent = t.screenshotsZipName;
+                } else {
+                    zipSection.classList.add('hidden');
+                    zipNameEl.textContent = '';
+                }
+            }
+
+            // Vehicle reference photo
+            const yearMatch = String(t.vehicleModel || '').match(/^\b((?:19|20)\d{2})\b/);
+            const photoYear = yearMatch ? yearMatch[1] : '';
+            const photoMake = String(t.vehicleMake || '').split('/')[0].trim();
+            const photoModel = String(t.vehicleModel || '').replace(/^\b(?:19|20)\d{2}\b\s*/i, '').trim();
+            if (photoLabel) photoLabel.textContent = [photoYear, photoMake, photoModel].filter(Boolean).join(' ');
+            if (photoWrap) photoWrap.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-slate-400"></i>`;
+
             document.getElementById('sessionDetailsModal')?.classList.remove('hidden');
 
-            // Extract year / make / model from ticket (or decoded vPIC cache) and fetch Wikipedia photo
-            const vin = String(t.vin || '').trim().toUpperCase();
-            const cachedInfo = nhtsaVinCache.get(vin) || {};
-            const yearMatch = String(t.vehicleModel || '').match(/^\b((?:19|20)\d{2})\b/);
-            const photoYear = cachedInfo.year || (yearMatch ? yearMatch[1] : '');
-            const photoMake = cachedInfo.make || t.vehicleMake || '';
-            const photoModel = cachedInfo.model || t.vehicleModel || '';
+            // Fetch Wikipedia/Commons photo asynchronously
             fetchWikipediaVehiclePhoto(photoYear, photoMake, photoModel).then(imgUrl => {
-                if (activeSessionDetailsId !== t.id || !photoWrap) return;
+                if (activeSessionDetailsId !== id || !photoWrap) return;
                 if (imgUrl) {
-                    photoWrap.innerHTML = `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(`${photoYear} ${photoMake} ${photoModel}`.trim())}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'text-[11px] text-slate-400\\'>Photo unavailable</span>'">`;
+                    photoWrap.innerHTML = `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(photoLabel?.textContent || 'Vehicle')}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'text-[11px] text-slate-400\\'>No photo</span>'">`;
                 } else {
-                    photoWrap.innerHTML = `<span class="text-[11px] text-slate-400 text-center px-2">No Wikipedia photo found</span>`;
+                    photoWrap.innerHTML = `<span class="text-[11px] text-slate-400">No photo</span>`;
                 }
-            }).catch(() => {
-                if (activeSessionDetailsId !== t.id || !photoWrap) return;
-                photoWrap.innerHTML = `<span class="text-[11px] text-slate-400 text-center px-2">Photo unavailable</span>`;
             });
 
-            if (vin.length !== 17) return renderSessionDetailsAdas([], 'A 17-character VIN is required for NHTSA vPIC lookup.');
-
-            const adasListEl = document.getElementById('sessionDetailsAdasList');
-            const adasStatusEl = document.getElementById('sessionDetailsAdasStatus');
-            if (adasListEl) adasListEl.innerHTML = `<span class="text-xs text-cyan-300"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Querying NHTSA vPIC API...</span>`;
-            if (adasStatusEl) adasStatusEl.textContent = vin;
-
-            try {
-                const adasList = await fetchAdasForVin(vin);
-                if (activeSessionDetailsId !== t.id) return;
-                renderSessionDetailsAdas(adasList, adasList.length ? `${adasList.length} feature${adasList.length === 1 ? '' : 's'} found` : 'No ADAS features reported');
-            } catch {
-                if (activeSessionDetailsId !== t.id) return;
-                renderSessionDetailsAdas([], 'Unable to reach NHTSA vPIC API.');
+            // Fetch NHTSA vPIC ADAS data if 17-char VIN is present
+            const vin = String(t.vin || '').trim().toUpperCase();
+            if (adasListEl && adasStatusEl) {
+                if (vin.length !== 17) {
+                    adasStatusEl.textContent = 'No 17-char VIN';
+                    adasListEl.innerHTML = `<span class="text-xs text-slate-400 italic">Add a 17-character VIN to decode factory ADAS equipment.</span>`;
+                } else {
+                    adasStatusEl.textContent = 'Decoding...';
+                    adasListEl.innerHTML = `<span class="text-xs text-cyan-300"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Querying NHTSA vPIC API...</span>`;
+                    try {
+                        const adasList = await fetchAdasForVin(vin);
+                        if (activeSessionDetailsId !== id) return;
+                        adasStatusEl.textContent = adasList.length ? `${adasList.length} feature${adasList.length === 1 ? '' : 's'} found` : 'No ADAS features reported';
+                        adasListEl.innerHTML = adasList.length
+                            ? adasList.map(item => `
+                                <span title="${escapeHtml(item.label)}: ${escapeHtml(item.status)} (NHTSA vPIC)" class="px-2.5 py-1 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 ${
+                                    item.status === 'Standard' ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300' : 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                                }">
+                                    <i class="fa-solid ${item.status === 'Standard' ? 'fa-circle-check' : 'fa-circle-dot'} text-[10px]"></i>
+                                    <span>${escapeHtml(item.label)}</span>
+                                    <span class="text-[10px] opacity-80">${escapeHtml(item.status)}</span>
+                                </span>
+                            `).join('')
+                            : `<span class="text-xs text-slate-400 italic">No ADAS equipment data returned by NHTSA vPIC for this VIN.</span>`;
+                    } catch {
+                        if (activeSessionDetailsId !== id) return;
+                        adasStatusEl.textContent = 'API unavailable';
+                        adasListEl.innerHTML = `<span class="text-xs text-rose-300 italic">Unable to reach NHTSA vPIC API.</span>`;
+                    }
+                }
             }
-        }
-
-        function closeSessionDetailsModal() {
-            document.getElementById('sessionDetailsModal')?.classList.add('hidden');
-            activeSessionDetailsId = null;
         }
         function saveSessionDetailsNotes() {
             if (!activeSessionDetailsId) return;
@@ -3483,9 +4032,37 @@
             if (!text.trim()) return showToast('No notes to copy yet', 'info');
             copyTextToClipboard(text, 'Copied session notes to clipboard');
         }
+        function copySessionDetailsEmail() {
+            const subj = (document.getElementById('sessionDetailsEmailSubject')?.textContent || '').trim();
+            const body = (document.getElementById('sessionDetailsEmailBody')?.value || '').trim();
+            if (!body) return showToast('No saved email draft for this session', 'info');
+            copyTextToClipboard(subj ? `${subj}\n\n${body}` : body, 'Copied saved email draft');
+        }
+        function downloadSessionDetailsZip() {
+            if (!activeSessionDetailsId) return;
+            const t = tickets.find(item => item.id === activeSessionDetailsId);
+            if (!t || !t.screenshotsZipBase64) return showToast('No saved ZIP file for this session', 'info');
+            try {
+                const binary = atob(t.screenshotsZipBase64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                const blob = new Blob([bytes], { type: 'application/zip' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = t.screenshotsZipName || `${sanitizeFilenamePart(t.vin || 'NO_VIN')}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(`Downloaded ${a.download}`);
+            } catch {
+                showToast('Unable to download saved ZIP file', 'error');
+            }
+        }
 
-        let lastQuickDecodedVehicle = null;
         let vinAutoFillSyncEnabled = safeStorageGet('mas_kpi_vin_autofill_sync_v1') !== 'false';
+        let lastQuickDecodedVehicle = null;
 
         function updateVinAutoFillSyncUI() {
             const btn = document.getElementById('vinAutoFillSyncBtn');
@@ -3493,10 +4070,10 @@
             if (!btn || !label) return;
             if (vinAutoFillSyncEnabled) {
                 btn.className = 'px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer';
-                btn.innerHTML = `<i class="fa-solid fa-link"></i><span id="vinAutoFillSyncLabel">Auto-Fill Sync: ON</span>`;
+                label.textContent = 'Auto-Fill Sync: ON';
             } else {
-                btn.className = 'px-3.5 py-2 rounded-xl bg-[#240e0e] hover:bg-[#331414] border border-[#592424] text-slate-400 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer';
-                btn.innerHTML = `<i class="fa-solid fa-link-slash"></i><span id="vinAutoFillSyncLabel">Auto-Fill Sync: OFF</span>`;
+                btn.className = 'px-3.5 py-2 rounded-xl bg-[#240e0e] border border-[#592424] text-slate-400 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer';
+                label.textContent = 'Auto-Fill Sync: OFF';
             }
         }
 
